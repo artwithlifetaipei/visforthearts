@@ -42,6 +42,25 @@ function safeSetStorage(key: string, value: string): void {
   }
 }
 
+function formatPartyBDisplay(b: any, companyNameZh?: string | null): string {
+  if (!b) return '';
+  const zh = (b.brand_name_zh || '').trim();
+  const en = (b.brand_name_en || '').trim();
+  const comp = (companyNameZh || b.company_name_zh || '').trim();
+
+  if (!zh && !en) return comp || '';
+
+  let base = zh || en;
+  if (zh && en && zh.toLowerCase() !== en.toLowerCase() && !zh.toLowerCase().includes(en.toLowerCase())) {
+    base = `${zh} (${en})`;
+  }
+
+  if (comp && comp !== '無' && !base.includes(comp)) {
+    return `${comp}（品牌：${base}）`;
+  }
+  return base;
+}
+
 export default function ExhibitorCompliancePage({ brand: parentBrand }: { brand?: any }) {
   const [brand, setBrand] = useState<any>(() => {
     if (parentBrand) return parentBrand;
@@ -51,6 +70,8 @@ export default function ExhibitorCompliancePage({ brand: parentBrand }: { brand?
     }
     return null;
   });
+
+  const [partyBName, setPartyBName] = useState<string>(() => formatPartyBDisplay(brand));
 
   const [loading, setLoading] = useState(() => {
     return !brand;
@@ -212,7 +233,37 @@ export default function ExhibitorCompliancePage({ brand: parentBrand }: { brand?
 
         if (currentBrand) {
           setBrand(currentBrand);
+          setPartyBName((prev) => prev || formatPartyBDisplay(currentBrand));
           safeSetStorage('vis_portal_brand_data', JSON.stringify(currentBrand));
+
+          // Always fetch latest profile from server so updated brand/company/signer names immediately override any stale browser cache
+          try {
+            const profRes = await fetch(`/api/exhibitor/profile?brand_id=${currentBrand.id}&email=${encodeURIComponent(currentBrand.portal_email || userEmail)}`);
+            if (profRes.ok) {
+              const profJson = await profRes.json();
+              if (profJson?.profile) {
+                const p = profJson.profile;
+                const refreshedBrand = {
+                  ...currentBrand,
+                  brand_name_zh: p.brand_name_zh || currentBrand.brand_name_zh,
+                  brand_name_en: p.brand_name_en || currentBrand.brand_name_en,
+                  company_name_zh: p.company_name_zh || currentBrand.company_name_zh,
+                };
+                currentBrand = refreshedBrand;
+                setBrand(refreshedBrand);
+                safeSetStorage('vis_portal_brand_data', JSON.stringify(refreshedBrand));
+                setPartyBName(formatPartyBDisplay(refreshedBrand, p.company_name_zh));
+
+                const cleanContact = (p.contact_name || '').trim();
+                const dummyContacts = ['未填寫', '待補填', '事後補上', '尚無', '無'];
+                if (cleanContact && !dummyContacts.includes(cleanContact) && !cleanContact.endsWith('負責人')) {
+                  setSignedName((prev: string) => prev || cleanContact);
+                }
+              }
+            }
+          } catch (profErr) {
+            console.warn('Profile refresh in compliance page note:', profErr);
+          }
 
           // Try fetching existing compliance via server API first (RLS safe)
           let compliance: any = null;
@@ -423,6 +474,7 @@ export default function ExhibitorCompliancePage({ brand: parentBrand }: { brand?
     const payload = {
       brand_id: brand.id,
       portal_email: brand.portal_email || '',
+      party_b_name: partyBName.trim() || undefined,
       rule_booth: rules.rule_booth,
       rule_conduct: rules.rule_conduct,
       rule_liability: rules.rule_liability,
@@ -822,16 +874,16 @@ export default function ExhibitorCompliancePage({ brand: parentBrand }: { brand?
 
           <div className="grid md:grid-cols-3 gap-4 bg-white/[0.02] border border-white/5 rounded-xl p-5 text-xs font-mono">
             <div>
-              <span className="text-neutral-500 block text-[9px] uppercase tracking-wider mb-1">簽署品牌 Brand Name</span>
-              <span className="text-white font-medium">
-                {brand?.brand_name_zh}{brand?.brand_name_en && brand.brand_name_en !== brand.brand_name_zh ? ` (${brand.brand_name_en})` : ''}
+              <span className="text-neutral-500 block text-[9px] uppercase tracking-wider mb-1">簽署品牌／乙方 Brand & Party B</span>
+              <span translate="no" className="notranslate text-white font-medium">
+                {partyBName || formatPartyBDisplay(brand)}
               </span>
             </div>
             <div>
               <span className="text-neutral-500 block text-[9px] uppercase tracking-wider mb-1">
                 {signedData.physical_contract_url ? '合約類型 / 下載' : '授權簽署人 Signatory'}
               </span>
-              <span className="text-white font-medium flex items-center gap-1.5">
+              <span translate="no" className="notranslate text-white font-medium flex items-center gap-1.5">
                 {signedData.physical_contract_url ? (
                   <a href={signedData.physical_contract_url} target="_blank" rel="noopener noreferrer" className="text-[#DFBA87] hover:underline flex items-center gap-1">
                     <FileCheck className="w-3.5 h-3.5" /> 實體用印合約檔案
@@ -1242,10 +1294,15 @@ export default function ExhibitorCompliancePage({ brand: parentBrand }: { brand?
                   <span className="text-white font-medium">2027 VIS Contemporary Culture 主辦單位</span>
                 </div>
                 <div className="space-y-1">
-                  <span className="text-neutral-500 block text-[9px] uppercase tracking-wider">乙方 (參展品牌) Party B</span>
-                  <span className="text-white font-medium text-amber-200">
-                    {brand?.brand_name_zh ? `${brand.brand_name_zh}${brand.brand_name_en && brand.brand_name_en !== brand.brand_name_zh ? ` (${brand.brand_name_en})` : ''}` : '_______________________________'}
-                  </span>
+                  <span className="text-neutral-500 block text-[9px] uppercase tracking-wider">乙方 (參展品牌／立約公司名稱 — 可直接修改確認) Party B</span>
+                  <input
+                    type="text"
+                    translate="no"
+                    value={partyBName}
+                    onChange={(e) => setPartyBName(e.target.value)}
+                    placeholder="請輸入立約公司／參展品牌正式名稱"
+                    className="notranslate w-full bg-black/40 border border-[#DFBA87]/40 focus:border-[#DFBA87] rounded px-2.5 py-1.5 text-xs font-medium text-amber-200 outline-none transition-colors"
+                  />
                 </div>
                 <div className="space-y-1 pt-2 border-t border-white/5">
                   <span className="text-neutral-500 block text-[9px] uppercase tracking-wider">展覽期間 Exhibition Dates</span>
@@ -1339,10 +1396,11 @@ export default function ExhibitorCompliancePage({ brand: parentBrand }: { brand?
                       <input 
                         ref={nameInputRef}
                         type="text" 
+                        translate="no"
                         value={signedName}
                         onChange={(e) => setSignedName(e.target.value)}
                         placeholder={physicalContractUrl ? "（使用實體合約，免填此欄）" : "請輸入法定代表人或授權簽署人姓名"}
-                        className={`w-full text-xs border rounded-lg pl-10 pr-4 py-3 outline-none text-white transition-colors ${
+                        className={`notranslate w-full text-xs border rounded-lg pl-10 pr-4 py-3 outline-none text-white transition-colors ${
                           attemptedSubmit && !physicalContractUrl && !isNameValid
                             ? 'border-rose-500 bg-rose-500/10 focus:border-rose-400'
                             : 'border-white/10 focus:border-[#C9A96E] bg-white/5'
@@ -1360,16 +1418,17 @@ export default function ExhibitorCompliancePage({ brand: parentBrand }: { brand?
 
                   <div className="space-y-2">
                     <label className="block text-[10px] font-semibold tracking-widest text-neutral-400 uppercase">
-                      簽署人身分證字號 SIGNER NATIONAL ID *
+                      簽署人身分證字號／護照或法人編號 SIGNER ID / PASSPORT NO. *
                     </label>
                     <div className="relative">
                       <input 
                         ref={idInputRef}
                         type="text" 
+                        translate="no"
                         value={signerIdNumber}
                         onChange={(e) => setSignerIdNumber(e.target.value)}
-                        placeholder={physicalContractUrl ? "（使用實體合約，免填此欄）" : "請輸入身分證字號 (僅供合約核實使用)"}
-                        className={`w-full text-xs border rounded-lg pl-10 pr-4 py-3 outline-none text-white transition-colors font-mono ${
+                        placeholder={physicalContractUrl ? "（使用實體合約，免填此欄）" : "身分證字號／海外參展商可填護照號碼或法人編號"}
+                        className={`notranslate w-full text-xs border rounded-lg pl-10 pr-4 py-3 outline-none text-white transition-colors font-mono ${
                           attemptedSubmit && !physicalContractUrl && !isIdValid
                             ? 'border-rose-500 bg-rose-500/10 focus:border-rose-400'
                             : 'border-white/10 focus:border-[#C9A96E] bg-white/5'

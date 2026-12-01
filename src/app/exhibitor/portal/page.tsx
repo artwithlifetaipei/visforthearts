@@ -620,7 +620,7 @@ export default function ExhibitorDashboardPage({ brand: parentBrand }: { brand?:
       <div className="flex flex-col md:flex-row md:justify-between md:items-center gap-4">
         <div>
           <h1 className="text-2xl font-serif-garamond text-white tracking-wider">
-            歡迎回到 {brand.brand_name_zh} 專屬協作中心
+            歡迎回到 <span translate="no" className="notranslate">{brand.brand_name_zh}</span> 專屬協作中心
           </h1>
           <p className="text-xs text-neutral-400 font-light tracking-wide mt-1">
             大會數位協作服務平台已為您開啟。此處是您在 2027 VIS 策展與行政事務的中樞。
@@ -1086,18 +1086,21 @@ export default function ExhibitorDashboardPage({ brand: parentBrand }: { brand?:
               <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 <div className="bg-black/40 border border-white/5 rounded-lg p-3.5">
                   <span className="text-[10px] text-neutral-500 block uppercase font-mono">品牌名稱 Brand Name</span>
-                  <div className="text-sm font-semibold text-white mt-1">
+                  <div translate="no" className="notranslate text-sm font-semibold text-white mt-1">
                     {profileForm.brand_name_zh || brand.brand_name_zh}
-                    <span className="text-neutral-400 font-normal ml-1.5">
-                      ({profileForm.brand_name_en || brand.brand_name_en})
-                    </span>
+                    {(profileForm.brand_name_en || brand.brand_name_en) &&
+                      !(profileForm.brand_name_zh || brand.brand_name_zh || '').toLowerCase().includes((profileForm.brand_name_en || brand.brand_name_en || '').toLowerCase()) && (
+                      <span className="text-neutral-400 font-normal ml-1.5">
+                        ({profileForm.brand_name_en || brand.brand_name_en})
+                      </span>
+                    )}
                   </div>
                 </div>
 
                 <div className="bg-black/40 border border-white/5 rounded-lg p-3.5">
                   <span className="text-[10px] text-neutral-500 block uppercase font-mono">公司抬頭／統一編號 Company & Tax ID</span>
-                  <div className="text-sm font-medium text-white mt-1">
-                    {profileForm.company_name_zh || <span className="text-neutral-500 font-normal">未填寫（個人／免開統編）</span>}
+                  <div translate="no" className="notranslate text-sm font-medium text-white mt-1">
+                    {profileForm.company_name_zh || appData?.company_name_zh || <span className="text-neutral-500 font-normal">未填寫（個人／免開統編）</span>}
                     {profileForm.company_tax_id && (
                       <span className="ml-2 text-xs font-mono text-[#DFBA87] bg-[#DFBA87]/10 px-2 py-0.5 rounded border border-[#DFBA87]/25">
                         統編: {profileForm.company_tax_id}
@@ -1110,7 +1113,7 @@ export default function ExhibitorDashboardPage({ brand: parentBrand }: { brand?:
                   <span className="text-[10px] text-neutral-500 block uppercase font-mono flex items-center gap-1">
                     <User className="w-3 h-3 text-[#DFBA87]" /> 負責人／主要聯絡人 Contact
                   </span>
-                  <div className="text-sm font-medium text-white mt-1">
+                  <div translate="no" className="notranslate text-sm font-medium text-white mt-1">
                     {profileForm.contact_name || appData?.contact_name || (!profileLoaded ? <span className="text-neutral-500">載入中...</span> : <span className="text-amber-400">⚠️ 待補填</span>)}
                   </div>
                 </div>

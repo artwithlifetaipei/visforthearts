@@ -99,6 +99,7 @@ export async function POST(req: Request) {
     const {
       brand_id,
       portal_email,
+      party_b_name,
       rule_booth,
       rule_conduct,
       rule_liability,
@@ -306,6 +307,17 @@ export async function POST(req: Request) {
         { error: formatFriendlyError(upsertErr, '儲存合約簽署紀錄') },
         { status: 500 }
       );
+    }
+
+    // If exhibitor updated Party B title on the contract form, sync it to exhibitor_brands
+    if (party_b_name && typeof party_b_name === 'string' && party_b_name.trim()) {
+      const cleanPartyB = party_b_name.trim();
+      try {
+        await adminDb
+          .from('exhibitor_brands')
+          .update({ brand_name_zh: cleanPartyB })
+          .eq('id', resolvedBrandId);
+      } catch {}
     }
 
     return NextResponse.json({
