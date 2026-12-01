@@ -305,6 +305,11 @@ export default function LandingPage() {
                     overflow-x: hidden;
                 }
 
+                .landing-root {
+                    width: 100%;
+                    overflow-x: hidden;
+                }
+
                 .noise-overlay {
                     position: fixed;
                     top: 0; left: 0;
@@ -323,6 +328,10 @@ export default function LandingPage() {
                     display: flex; align-items: center; justify-content: center;
                 }
                 .cursor-dot { width: 4px; height: 4px; background-color: var(--gold); border-radius: 50%; }
+                @media (hover: none), (pointer: coarse), (max-width: 768px) {
+                    * { cursor: auto !important; }
+                    .cursor-follower { display: none !important; }
+                }
 
                 nav {
                     position: fixed; top: 0; width: 100%; padding: 4rem 8vw;
@@ -706,6 +715,9 @@ export default function LandingPage() {
                 }
                 .circle-editorial-frame {
                     position: relative;
+                    width: 100%;
+                    max-width: 100%;
+                    overflow: hidden;
                     background: rgba(255, 255, 255, 0.72);
                     backdrop-filter: blur(12px);
                     border: 1px solid rgba(201, 169, 110, 0.35);
@@ -732,6 +744,8 @@ export default function LandingPage() {
                     padding-bottom: 1.35rem;
                     border-bottom: 1px solid rgba(201, 169, 110, 0.22);
                     position: relative;
+                    width: 100%;
+                    max-width: 100%;
                 }
                 .circle-editorial-eyebrow {
                     display: inline-flex;
@@ -739,7 +753,6 @@ export default function LandingPage() {
                     justify-content: center;
                     gap: 0.5rem;
                     margin-bottom: 0.55rem;
-                    white-space: nowrap;
                     max-width: 100%;
                 }
                 .circle-editorial-line {
@@ -753,8 +766,8 @@ export default function LandingPage() {
                 }
                 .circle-editorial-tag {
                     font-family: var(--font-serif);
-                    font-size: clamp(0.58rem, 2.2vw, 0.7rem);
-                    letter-spacing: 0.22em;
+                    font-size: clamp(0.56rem, 2.2vw, 0.7rem);
+                    letter-spacing: 0.18em;
                     text-transform: uppercase;
                     color: var(--gold);
                     font-weight: 500;
@@ -763,23 +776,32 @@ export default function LandingPage() {
                 .circle-editorial-title {
                     font-family: var(--font-serif);
                     font-size: clamp(0.95rem, 3.8vw, 1.28rem);
-                    letter-spacing: 0.1em;
+                    letter-spacing: 0.08em;
                     color: #1A1A1A;
                     font-weight: 400;
+                    line-height: 1.35;
                     margin-bottom: 0.35rem;
-                    white-space: nowrap;
+                    max-width: 100%;
+                    white-space: normal;
+                    word-break: break-word;
+                    text-wrap: balance;
                 }
                 .circle-editorial-sub {
                     font-size: clamp(0.68rem, 2.6vw, 0.78rem);
-                    letter-spacing: 0.08em;
+                    letter-spacing: 0.05em;
                     color: #8C7853;
                     font-weight: 300;
-                    white-space: nowrap;
+                    line-height: 1.55;
+                    max-width: 100%;
+                    white-space: normal;
+                    word-break: break-word;
+                    text-wrap: balance;
                 }
                 .metrics-quad-wrapper {
                     position: relative;
+                    width: 100%;
                     display: grid;
-                    grid-template-columns: repeat(2, 1fr);
+                    grid-template-columns: repeat(2, minmax(0, 1fr));
                     gap: 1.35rem;
                 }
                 .metric-card {
@@ -791,6 +813,8 @@ export default function LandingPage() {
                     align-items: center;
                     justify-content: center;
                     text-align: center;
+                    min-width: 0;
+                    width: 100%;
                     box-shadow: 0 8px 25px rgba(0,0,0,0.015);
                     transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
                     position: relative;
@@ -803,7 +827,7 @@ export default function LandingPage() {
                 }
                 .metric-card.full-width {
                     background: linear-gradient(180deg, #FFFFFF 0%, #FAF8F3 100%);
-                    padding: 1.75rem 2rem;
+                    padding: 1.75rem 1.5rem;
                     border: 1px solid rgba(201, 169, 110, 0.35);
                 }
                 .metric-number {
@@ -816,12 +840,16 @@ export default function LandingPage() {
                 }
                 .metric-label {
                     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
-                    font-size: 0.95rem;
-                    letter-spacing: 0.08em;
+                    font-size: 0.92rem;
+                    letter-spacing: 0.04em;
                     color: #1a1a1a;
                     font-weight: 400;
-                    line-height: 1.5;
-                    white-space: nowrap;
+                    line-height: 1.45;
+                    max-width: 100%;
+                    white-space: normal;
+                    word-break: break-word;
+                    overflow-wrap: break-word;
+                    text-wrap: balance;
                 }
                 .metrics-divider {
                     width: 1px;
@@ -877,19 +905,54 @@ export default function LandingPage() {
                         width: 100%;
                     }
                 }
-                @media (max-width: 480px) {
-                    .metrics-quad-wrapper {
-                        grid-template-columns: repeat(2, 1fr);
-                        gap: 0.75rem;
+                @media (max-width: 768px) {
+                    .about-metrics-section {
+                        padding: 8vh 5vw;
                     }
                     .circle-editorial-frame {
-                        padding: 1.5rem 1rem 1.15rem;
+                        padding: 1.65rem 1.05rem 1.25rem;
+                        gap: 1.05rem;
+                    }
+                    .circle-editorial-line {
+                        width: 12px;
+                    }
+                    .circle-editorial-tag {
+                        letter-spacing: 0.14em;
+                    }
+                    .circle-editorial-title {
+                        letter-spacing: 0.04em;
+                    }
+                    .circle-editorial-sub {
+                        letter-spacing: 0.02em;
+                    }
+                    .metrics-quad-wrapper {
+                        grid-template-columns: repeat(2, minmax(0, 1fr));
+                        gap: 0.75rem;
+                    }
+                    .metric-card {
+                        padding: 1.35rem 0.65rem;
+                    }
+                    .metric-card.full-width {
+                        padding: 1.35rem 1rem;
                     }
                     .metric-number {
                         font-size: 2.3rem;
                     }
                     .metric-label {
-                        font-size: 0.8rem;
+                        font-size: 0.78rem;
+                        letter-spacing: 0.02em;
+                        line-height: 1.4;
+                    }
+                    .metrics-p.font-sans,
+                    .quote-body.font-sans {
+                        text-align: left;
+                    }
+                    .btn-pola,
+                    .btn-pola-gold {
+                        padding: 1rem 1.75rem;
+                        letter-spacing: 0.2em;
+                        font-size: 12px;
+                        max-width: 100%;
                     }
                 }
 
