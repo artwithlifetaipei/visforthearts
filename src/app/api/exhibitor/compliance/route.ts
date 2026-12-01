@@ -111,10 +111,13 @@ export async function POST(req: Request) {
       specialRefund,
       signedName,
       signerIdNumber,
+      isOverseas,
       isLegalRepresentative,
       privacyConsent,
       physicalContractUrl,
     } = body;
+
+    const overseasFlag = Boolean(isOverseas);
 
     // Basic legal validations
     if (physicalContractUrl) {
@@ -146,9 +149,9 @@ export async function POST(req: Request) {
         );
       }
 
-      if (!signerIdNumber || typeof signerIdNumber !== 'string' || signerIdNumber.trim() === '') {
+      if (!overseasFlag && (!signerIdNumber || typeof signerIdNumber !== 'string' || signerIdNumber.trim() === '')) {
         return NextResponse.json(
-          { error: '請填寫授權簽署人身分證字號。' },
+          { error: '請填寫授權簽署人身分證字號（若為海外畫廊／品牌，請勾選上方「海外畫廊／品牌」按鈕即可免填身分證字號）。' },
           { status: 400 }
         );
       }
@@ -309,7 +312,7 @@ export async function POST(req: Request) {
       );
     }
 
-    // If exhibitor updated Party B title on the contract form, sync it to exhibitor_brands
+    // If exhibitor updated Party B title or overseas flag on the contract form, sync it cleanly
     if (party_b_name && typeof party_b_name === 'string' && party_b_name.trim()) {
       const cleanPartyB = party_b_name.trim();
       try {
@@ -319,6 +322,44 @@ export async function POST(req: Request) {
           .eq('id', resolvedBrandId);
       } catch {}
     }
+
+    // Sync is_overseas and optional passport_number into brand_profile_ext so Basic Profile stays aligned
+    try {
+      const { data: extRow } = await adminDb
+        .from('exhibitor_media_assets')
+        .select('id, file_url')
+        .eq('brand_id', resolvedBrandId)
+        .eq('file_type', 'brand_profile_ext')
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      const existingExt = extRow?.file_url ? (() => { try { return JSON.parse(extRow.file_url); } catch { return {}; } })() : {};
+      const nextExt = {
+        ...existingExt,
+        is_overseas: overseasFlag,
+        ...(overseasFlag && signerIdNumber && String(signerIdNumber).trim()
+          ? { passport_number: String(signerIdNumber).trim().toUpperCase() }
+          : {}),
+        updated_at: new Date().toISOString(),
+      };
+
+      if (extRow?.id) {
+        await adminDb
+          .from('exhibitor_media_assets')
+          .update({ file_url: JSON.stringify(nextExt) })
+          .eq('id', extRow.id);
+      } else {
+        await adminDb
+          .from('exhibitor_media_assets')
+          .insert({
+            brand_id: resolvedBrandId,
+            file_type: 'brand_profile_ext',
+            file_name: 'brand_profile_ext.json',
+            file_url: JSON.stringify(nextExt),
+          });
+      }
+    } catch {}
 
     return NextResponse.json({
       success: true,

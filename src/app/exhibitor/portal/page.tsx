@@ -102,6 +102,8 @@ export default function ExhibitorDashboardPage({ brand: parentBrand }: { brand?:
     website_url: appData?.website_url || '',
     instagram_url: appData?.instagram_url || '',
     concept_brief: appData?.concept_brief || '',
+    is_overseas: Boolean(appData?.is_overseas),
+    passport_number: appData?.passport_number || '',
   }));
   const [profileLoaded, setProfileLoaded] = useState<boolean>(() => Boolean(appData?.contact_name));
   const [missingProfileFields, setMissingProfileFields] = useState<string[]>([]);
@@ -138,6 +140,8 @@ export default function ExhibitorDashboardPage({ brand: parentBrand }: { brand?:
       website_url: p.website_url || '',
       instagram_url: p.instagram_url || '',
       concept_brief: sanitizePlaceholderValue(p.concept_brief, mSet.has('concept_brief')),
+      is_overseas: Boolean(p.is_overseas),
+      passport_number: p.passport_number || '',
     };
     setProfileForm(nextForm);
     setProfileLoaded(true);
@@ -820,12 +824,63 @@ export default function ExhibitorDashboardPage({ brand: parentBrand }: { brand?:
 
           {isEditingProfile ? (
             <form onSubmit={handleSaveProfile} className="space-y-5">
+              {/* Overseas Gallery / Brand Friendly Mode Toggle */}
+              <div
+                onClick={() => setProfileForm({ ...profileForm, is_overseas: !profileForm.is_overseas })}
+                role="checkbox"
+                aria-checked={profileForm.is_overseas}
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    setProfileForm({ ...profileForm, is_overseas: !profileForm.is_overseas });
+                  }
+                }}
+                className={`p-4 rounded-xl border transition-all cursor-pointer flex items-start gap-3 select-none ${
+                  profileForm.is_overseas
+                    ? 'bg-[#DFBA87]/15 border-[#DFBA87]/60 shadow-md shadow-[#DFBA87]/10'
+                    : 'bg-white/[0.03] border-white/10 hover:border-[#DFBA87]/40'
+                }`}
+              >
+                <div
+                  className={`w-5 h-5 mt-0.5 rounded border flex items-center justify-center shrink-0 transition-all ${
+                    profileForm.is_overseas
+                      ? 'bg-[#DFBA87] border-[#DFBA87] text-[#14120E]'
+                      : 'border-white/30 bg-black/40'
+                  }`}
+                >
+                  {profileForm.is_overseas && <Check className="w-3.5 h-3.5 stroke-[3px]" />}
+                </div>
+                <div className="space-y-1 text-xs leading-relaxed">
+                  <div className="flex flex-wrap items-center gap-2 font-semibold text-white">
+                    <Globe className="w-3.5 h-3.5 text-[#DFBA87] shrink-0" />
+                    <span>我方為海外畫廊／海外品牌（International Gallery / Overseas Brand）</span>
+                    {profileForm.is_overseas && (
+                      <span className="text-[10px] bg-[#DFBA87]/20 text-[#DFBA87] border border-[#DFBA87]/40 px-2 py-0.5 rounded font-mono">
+                        已啟用海外友善模式
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-[11px] text-neutral-300 font-light">
+                    勾選後免填台灣統一編號與個人身分證字號；護照號碼改為<strong>選填（可留空）</strong>，且「模組 B 合約簽署」亦將自動同步為海外友善簽署模式。
+                  </p>
+                  <p className="text-[10.5px] text-neutral-400 font-light">
+                    Check this for overseas galleries/brands: no Taiwan Tax ID or Personal National ID required. Passport No. is completely optional and automatically synced with Module B (Contract Signing).
+                  </p>
+                </div>
+              </div>
+
               <div className="grid sm:grid-cols-2 gap-4">
                 {/* 1. Brand Name ZH */}
                 <div>
                   <label className="flex items-center justify-between text-xs text-neutral-300 mb-1.5 font-medium">
-                    <span>品牌中文名稱 Brand Name (ZH) <span className="text-[#DFBA87]">*</span></span>
-                    {missingProfileFields.includes('brand_name_zh') && (
+                    <span>
+                      {profileForm.is_overseas
+                        ? '品牌／畫廊名稱（中文或原名，選填）Brand / Gallery Name'
+                        : '品牌中文名稱 Brand Name (ZH)'}{' '}
+                      {!profileForm.is_overseas && <span className="text-[#DFBA87]">*</span>}
+                    </span>
+                    {!profileForm.is_overseas && missingProfileFields.includes('brand_name_zh') && (
                       <span className="text-[10px] bg-amber-500/20 text-amber-300 border border-amber-500/40 px-2 py-0.5 rounded font-semibold">
                         ⚠️ 請補填寫
                       </span>
@@ -835,9 +890,9 @@ export default function ExhibitorDashboardPage({ brand: parentBrand }: { brand?:
                     type="text"
                     value={profileForm.brand_name_zh}
                     onChange={(e) => setProfileForm({ ...profileForm, brand_name_zh: e.target.value })}
-                    placeholder="例如：蘭蕙雅集"
+                    placeholder={profileForm.is_overseas ? '可同英文名稱或留空 (Optional)' : '例如：蘭蕙雅集'}
                     className={`w-full px-3.5 py-2.5 bg-black/50 rounded-lg text-xs text-white focus:outline-none border ${
-                      missingProfileFields.includes('brand_name_zh')
+                      !profileForm.is_overseas && missingProfileFields.includes('brand_name_zh')
                         ? 'border-amber-500/60 focus:border-amber-400'
                         : 'border-white/15 focus:border-[#DFBA87]'
                     }`}
@@ -847,7 +902,7 @@ export default function ExhibitorDashboardPage({ brand: parentBrand }: { brand?:
                 {/* 2. Brand Name EN */}
                 <div>
                   <label className="flex items-center justify-between text-xs text-neutral-300 mb-1.5 font-medium">
-                    <span>品牌英文名稱 Brand Name (EN) <span className="text-[#DFBA87]">*</span></span>
+                    <span>品牌／畫廊英文名稱 Brand / Gallery Name (EN) <span className="text-[#DFBA87]">*</span></span>
                     {missingProfileFields.includes('brand_name_en') && (
                       <span className="text-[10px] bg-amber-500/20 text-amber-300 border border-amber-500/40 px-2 py-0.5 rounded font-semibold">
                         ⚠️ 請補填寫
@@ -870,30 +925,47 @@ export default function ExhibitorDashboardPage({ brand: parentBrand }: { brand?:
                 {/* 3. Company Name ZH */}
                 <div>
                   <label className="block text-xs text-neutral-300 mb-1.5 font-medium">
-                    公司行號／發票抬頭 Company Name（選填，開立三聯式發票必填）
+                    {profileForm.is_overseas
+                      ? '公司／畫廊法人名稱 Company / Gallery Legal Name（選填 Optional）'
+                      : '公司行號／發票抬頭 Company Name（選填，開立三聯式發票必填）'}
                   </label>
                   <input
                     type="text"
                     value={profileForm.company_name_zh}
                     onChange={(e) => setProfileForm({ ...profileForm, company_name_zh: e.target.value })}
-                    placeholder="例如：台灣藝術文化有限公司（個人創作可留空）"
+                    placeholder={profileForm.is_overseas ? 'e.g. artkake Inc. / TUNAGU株式会社 (Optional)' : '例如：台灣藝術文化有限公司（個人創作可留空）'}
                     className="w-full px-3.5 py-2.5 bg-black/50 border border-white/15 focus:border-[#DFBA87] rounded-lg text-xs text-white focus:outline-none"
                   />
                 </div>
 
-                {/* 4. Company Tax ID */}
-                <div>
-                  <label className="block text-xs text-neutral-300 mb-1.5 font-medium">
-                    公司統一編號 Tax ID（選填，開立三聯式發票必填）
-                  </label>
-                  <input
-                    type="text"
-                    value={profileForm.company_tax_id}
-                    onChange={(e) => setProfileForm({ ...profileForm, company_tax_id: e.target.value })}
-                    placeholder="例如：12345678"
-                    className="w-full px-3.5 py-2.5 bg-black/50 border border-white/15 focus:border-[#DFBA87] rounded-lg text-xs text-white font-mono focus:outline-none"
-                  />
-                </div>
+                {/* 4. Company Tax ID (Domestic) OR Optional Passport No. (Overseas) */}
+                {profileForm.is_overseas ? (
+                  <div>
+                    <label className="block text-xs text-neutral-300 mb-1.5 font-medium">
+                      負責人護照號碼 Passport No.（選填 Optional — 免填個人身分證與台灣統編）
+                    </label>
+                    <input
+                      type="text"
+                      value={profileForm.passport_number}
+                      onChange={(e) => setProfileForm({ ...profileForm, passport_number: e.target.value })}
+                      placeholder="Optional — 可提供護照號碼，或留空免填 (Leave blank if preferred)"
+                      className="w-full px-3.5 py-2.5 bg-black/50 border border-[#DFBA87]/35 focus:border-[#DFBA87] rounded-lg text-xs text-white font-mono focus:outline-none"
+                    />
+                  </div>
+                ) : (
+                  <div>
+                    <label className="block text-xs text-neutral-300 mb-1.5 font-medium">
+                      公司統一編號 Tax ID（選填，開立三聯式發票必填）
+                    </label>
+                    <input
+                      type="text"
+                      value={profileForm.company_tax_id}
+                      onChange={(e) => setProfileForm({ ...profileForm, company_tax_id: e.target.value })}
+                      placeholder="例如：12345678"
+                      className="w-full px-3.5 py-2.5 bg-black/50 border border-white/15 focus:border-[#DFBA87] rounded-lg text-xs text-white font-mono focus:outline-none"
+                    />
+                  </div>
+                )}
 
                 {/* 5. Contact Name */}
                 <div>
@@ -909,7 +981,7 @@ export default function ExhibitorDashboardPage({ brand: parentBrand }: { brand?:
                     type="text"
                     value={profileForm.contact_name}
                     onChange={(e) => setProfileForm({ ...profileForm, contact_name: e.target.value })}
-                    placeholder="請輸入負責人或主要窗口真實姓名"
+                    placeholder={profileForm.is_overseas ? 'e.g. Representative / Director Full Name' : '請輸入負責人或主要窗口真實姓名'}
                     className={`w-full px-3.5 py-2.5 bg-black/50 rounded-lg text-xs text-white focus:outline-none border ${
                       missingProfileFields.includes('contact_name')
                         ? 'border-amber-500/60 focus:border-amber-400'
@@ -932,7 +1004,7 @@ export default function ExhibitorDashboardPage({ brand: parentBrand }: { brand?:
                     type="text"
                     value={profileForm.contact_phone}
                     onChange={(e) => setProfileForm({ ...profileForm, contact_phone: e.target.value })}
-                    placeholder="例如：0912-345-678"
+                    placeholder={profileForm.is_overseas ? 'e.g. +81-90-1234-5678' : '例如：0912-345-678'}
                     className={`w-full px-3.5 py-2.5 bg-black/50 rounded-lg text-xs text-white font-mono focus:outline-none border ${
                       missingProfileFields.includes('contact_phone')
                         ? 'border-amber-500/60 focus:border-amber-400'
@@ -969,7 +1041,7 @@ export default function ExhibitorDashboardPage({ brand: parentBrand }: { brand?:
                     type="text"
                     value={profileForm.contact_address}
                     onChange={(e) => setProfileForm({ ...profileForm, contact_address: e.target.value })}
-                    placeholder="例如：台北市信義區市民大道二段 XX 號 X 樓"
+                    placeholder={profileForm.is_overseas ? 'e.g. Street, City, Postal Code, Country' : '例如：台北市信義區市民大道二段 XX 號 X 樓'}
                     className={`w-full px-3.5 py-2.5 bg-black/50 rounded-lg text-xs text-white focus:outline-none border ${
                       missingProfileFields.includes('contact_address')
                         ? 'border-amber-500/60 focus:border-amber-400'
@@ -1098,13 +1170,38 @@ export default function ExhibitorDashboardPage({ brand: parentBrand }: { brand?:
                 </div>
 
                 <div className="bg-black/40 border border-white/5 rounded-lg p-3.5">
-                  <span className="text-[10px] text-neutral-500 block uppercase font-mono">公司抬頭／統一編號 Company & Tax ID</span>
-                  <div translate="no" className="notranslate text-sm font-medium text-white mt-1">
-                    {profileForm.company_name_zh || appData?.company_name_zh || <span className="text-neutral-500 font-normal">未填寫（個人／免開統編）</span>}
-                    {profileForm.company_tax_id && (
-                      <span className="ml-2 text-xs font-mono text-[#DFBA87] bg-[#DFBA87]/10 px-2 py-0.5 rounded border border-[#DFBA87]/25">
-                        統編: {profileForm.company_tax_id}
-                      </span>
+                  <span className="text-[10px] text-neutral-500 block uppercase font-mono">
+                    {profileForm.is_overseas
+                      ? '公司法人／海外畫廊身分 Legal Entity & Overseas'
+                      : '公司抬頭／統一編號 Company & Tax ID'}
+                  </span>
+                  <div translate="no" className="notranslate text-sm font-medium text-white mt-1 flex flex-wrap items-center gap-2">
+                    <span>
+                      {profileForm.company_name_zh || appData?.company_name_zh || (
+                        <span className="text-neutral-500 font-normal">
+                          {profileForm.is_overseas ? '海外畫廊／品牌' : '未填寫（個人／免開統編）'}
+                        </span>
+                      )}
+                    </span>
+                    {profileForm.is_overseas ? (
+                      <>
+                        <span className="text-[10px] font-mono text-[#DFBA87] bg-[#DFBA87]/10 px-2 py-0.5 rounded border border-[#DFBA87]/30">
+                          🌐 海外畫廊／品牌 (免填統編)
+                        </span>
+                        {profileForm.passport_number && (
+                          <span className="text-[10px] font-mono text-emerald-300 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/25">
+                            Passport: {profileForm.passport_number.length > 4
+                              ? `${profileForm.passport_number.slice(0, 2)}****${profileForm.passport_number.slice(-2)}`
+                              : '已填寫'}
+                          </span>
+                        )}
+                      </>
+                    ) : (
+                      profileForm.company_tax_id && (
+                        <span className="text-xs font-mono text-[#DFBA87] bg-[#DFBA87]/10 px-2 py-0.5 rounded border border-[#DFBA87]/25">
+                          統編: {profileForm.company_tax_id}
+                        </span>
+                      )
                     )}
                   </div>
                 </div>

@@ -245,6 +245,24 @@ async function saveExtendedProfile(adminDb: any, brandId: string | null | undefi
   }
 }
 
+function detectOverseasProfile(brandRow: any, appRow: any, extProfile?: any | null): boolean {
+  if (typeof extProfile?.is_overseas === 'boolean') {
+    return extProfile.is_overseas;
+  }
+  const email = (appRow?.contact_email || brandRow?.portal_email || '').toLowerCase();
+  const phone = (appRow?.contact_phone || '').trim().toLowerCase();
+  const address = (appRow?.contact_address || '').toLowerCase();
+  const company = (appRow?.company_name_zh || '').toLowerCase();
+  const brandZh = (appRow?.brand_name_zh || brandRow?.brand_name_zh || '').toLowerCase();
+
+  if (/\.(jp|kr|sg|hk|uk|fr|de|au|eu)$/.test(email)) return true;
+  if (/^\+(81|82|852|65|44|33|49|61|1)/.test(phone)) return true;
+  if (phone === 'japan' || address === 'japan') return true;
+  if (address.includes('japan') || address.includes('tokyo') || address.includes('nagoya') || address.includes('osaka') || address.includes('hong kong') || address.includes('singapore')) return true;
+  if (company.includes('株式会社') || company.includes('日本') || brandZh.includes('株式会社')) return true;
+  return false;
+}
+
 function buildProfileResponse(brandRow: any, appRow: any, extProfile?: any | null) {
   const brand_name_zh = appRow?.brand_name_zh || brandRow?.brand_name_zh || '';
   const brand_name_en = appRow?.brand_name_en || brandRow?.brand_name_en || '';
@@ -256,6 +274,8 @@ function buildProfileResponse(brandRow: any, appRow: any, extProfile?: any | nul
   const contact_address = appRow?.contact_address || extProfile?.contact_address || '';
   const website_url = appRow?.website_url || extProfile?.website_url || '';
   const instagram_url = appRow?.instagram_url || extProfile?.instagram_url || '';
+  const is_overseas = detectOverseasProfile(brandRow, appRow, extProfile);
+  const passport_number = extProfile?.passport_number || '';
 
   // Prefer the untruncated concept_brief from extProfile if available
   const appBrief = appRow?.concept_brief || '';
@@ -264,7 +284,7 @@ function buildProfileResponse(brandRow: any, appRow: any, extProfile?: any | nul
     extBrief && extBrief.length >= appBrief.length ? extBrief : appBrief;
 
   const missingFields: string[] = [];
-  if (isPlaceholderOrEmpty(brand_name_zh, 'brand_name_zh') || brand_name_zh === '無') {
+  if (!is_overseas && (isPlaceholderOrEmpty(brand_name_zh, 'brand_name_zh') || brand_name_zh === '無')) {
     missingFields.push('brand_name_zh');
   }
   if (isPlaceholderOrEmpty(brand_name_en, 'brand_name_en')) {
@@ -298,6 +318,8 @@ function buildProfileResponse(brandRow: any, appRow: any, extProfile?: any | nul
       website_url,
       instagram_url,
       concept_brief,
+      is_overseas,
+      passport_number,
     },
     missingFields,
     isDirectlyActivatedOrIncomplete: !appRow || missingFields.length > 0,
@@ -350,6 +372,8 @@ export async function POST(req: Request) {
       website_url,
       instagram_url,
       concept_brief,
+      is_overseas,
+      passport_number,
     } = body;
 
     if (!brand_id && !email) {
@@ -374,10 +398,12 @@ export async function POST(req: Request) {
     }
 
     // Allow partial saves without blocking the exhibitor: fallback to existing values or safe placeholders for NOT NULL columns
-    const cleanBrandZh = (brand_name_zh || '').trim() || appRow?.brand_name_zh || brandRow?.brand_name_zh || '參展品牌';
-    const cleanBrandEn = (brand_name_en || '').trim() || appRow?.brand_name_en || brandRow?.brand_name_en || cleanBrandZh;
+    const cleanBrandEn = (brand_name_en || '').trim() || appRow?.brand_name_en || brandRow?.brand_name_en || (brand_name_zh || '').trim() || 'Exhibitor';
+    const cleanBrandZh = (brand_name_zh || '').trim() || (is_overseas ? cleanBrandEn : '') || appRow?.brand_name_zh || brandRow?.brand_name_zh || cleanBrandEn;
     const cleanCompanyZh = (company_name_zh || '').trim() || null;
     const cleanTaxId = (company_tax_id || '').trim() || null;
+    const cleanIsOverseas = typeof is_overseas === 'boolean' ? is_overseas : detectOverseasProfile(brandRow, appRow, null);
+    const cleanPassportNumber = (passport_number || '').trim().toUpperCase();
     const cleanContactName = (contact_name || '').trim() || appRow?.contact_name || '待補填';
     const cleanContactEmail = (contact_email || email || brandRow?.portal_email || appRow?.contact_email || '').toLowerCase().trim();
     const cleanPhone = (contact_phone || '').trim() || appRow?.contact_phone || '待補填';
@@ -479,6 +505,8 @@ export async function POST(req: Request) {
       website_url: cleanWebsite,
       instagram_url: cleanInstagram,
       concept_brief: fullConceptBrief,
+      is_overseas: cleanIsOverseas,
+      passport_number: cleanPassportNumber,
     };
 
     const brandUpdateTask = (async () => {

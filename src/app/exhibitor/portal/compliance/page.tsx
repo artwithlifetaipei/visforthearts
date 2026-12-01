@@ -18,7 +18,8 @@ import {
   Upload,
   Download,
   AlertTriangle,
-  ArrowRight
+  ArrowRight,
+  Globe
 } from 'lucide-react';
 
 function safeGetStorage(key: string): string | null {
@@ -127,6 +128,7 @@ export default function ExhibitorCompliancePage({ brand: parentBrand }: { brand?
   const [specialRefund, setSpecialRefund] = useState(() => signedData?.rule_refund_policy || false);
   const [signedName, setSignedName] = useState(() => signedData?.signed_name || '');
   const [signerIdNumber, setSignerIdNumber] = useState(() => signedData?.signer_id_number || '');
+  const [isOverseas, setIsOverseas] = useState<boolean>(false);
   const [isLegalRepresentative, setIsLegalRepresentative] = useState(() => signedData?.is_legal_representative || false);
   const [privacyConsent, setPrivacyConsent] = useState(() => signedData?.privacy_consent || false);
   const [physicalContractUrl, setPhysicalContractUrl] = useState(() => signedData?.physical_contract_url || '');
@@ -253,6 +255,13 @@ export default function ExhibitorCompliancePage({ brand: parentBrand }: { brand?
                 setBrand(refreshedBrand);
                 safeSetStorage('vis_portal_brand_data', JSON.stringify(refreshedBrand));
                 setPartyBName(formatPartyBDisplay(refreshedBrand, p.company_name_zh));
+
+                if (typeof p.is_overseas === 'boolean') {
+                  setIsOverseas(p.is_overseas);
+                }
+                if (p.passport_number && typeof p.passport_number === 'string' && p.passport_number.trim()) {
+                  setSignerIdNumber((prev: string) => prev || p.passport_number.trim());
+                }
 
                 const cleanContact = (p.contact_name || '').trim();
                 const dummyContacts = ['未填寫', '待補填', '事後補上', '尚無', '無'];
@@ -411,7 +420,7 @@ export default function ExhibitorCompliancePage({ brand: parentBrand }: { brand?
   const allRulesChecked = Object.values(rules).every(Boolean);
   const specialClausesChecked = specialDeposit && specialDamage && specialRefund;
   const isNameValid = physicalContractUrl ? true : signedName.trim().length > 0;
-  const isIdValid = physicalContractUrl ? true : signerIdNumber.trim().length > 0;
+  const isIdValid = (physicalContractUrl || isOverseas) ? true : signerIdNumber.trim().length > 0;
   const isRepValid = physicalContractUrl ? true : isLegalRepresentative;
   const isPrivacyValid = privacyConsent;
 
@@ -438,7 +447,7 @@ export default function ExhibitorCompliancePage({ brand: parentBrand }: { brand?
       items.push(`法律重大特別條款未全數勾選（缺少：${missingSpecials.join('、')}）`);
     }
     if (!isNameValid) items.push('請填寫授權簽署人法定姓名');
-    if (!isIdValid) items.push('請填寫授權簽署人身分證字號');
+    if (!isIdValid) items.push('請填寫授權簽署人身分證字號（海外畫廊／品牌請勾選「海外畫廊／品牌」按鈕即可免填）');
     if (!isRepValid) items.push('請勾選確認為法定代理人或已取得充分授權');
     if (!isPrivacyValid) items.push('請勾選同意《隱私權政策與個資蒐集聲明》');
     return items;
@@ -486,6 +495,7 @@ export default function ExhibitorCompliancePage({ brand: parentBrand }: { brand?
       specialRefund,
       signedName: signedName.trim(),
       signerIdNumber: signerIdNumber.trim().toUpperCase(),
+      isOverseas,
       isLegalRepresentative,
       privacyConsent,
       physicalContractUrl: physicalContractUrl || null,
@@ -905,11 +915,15 @@ export default function ExhibitorCompliancePage({ brand: parentBrand }: { brand?
             {!signedData.physical_contract_url && (
               <>
                 <div>
-                  <span className="text-neutral-500 block text-[9px] uppercase tracking-wider mb-1">身分證字號 ID Number</span>
+                  <span className="text-neutral-500 block text-[9px] uppercase tracking-wider mb-1">
+                    {isOverseas || !signedData.signer_id_number
+                      ? '護照／身分核實 ID / Passport'
+                      : '身分證字號 ID Number'}
+                  </span>
                   <span className="text-white font-medium">
                     {signedData.signer_id_number 
                       ? `${signedData.signer_id_number.slice(0, 3)}*****${signedData.signer_id_number.slice(-2)}` 
-                      : '未填寫'}
+                      : '🌐 海外畫廊／品牌（免填個人身分證字號）'}
                   </span>
                 </div>
                 <div>
@@ -937,7 +951,9 @@ export default function ExhibitorCompliancePage({ brand: parentBrand }: { brand?
               <div className="space-y-0.5">
                 <span className="text-xs text-white font-medium block">一鍵全數同意條款 (推薦快速簽署流程)</span>
                 <span className="text-[11px] text-neutral-400 font-light block">
-                  點擊右側按鈕即可一鍵勾選所有基本規範與特別重大條款，接著直接填寫簽署人姓名及身分證即可快速送出。
+                  {isOverseas
+                    ? '點擊右側按鈕即可一鍵勾選所有條款，接著只需確認下方【簽署人法定姓名】即可快速送出（海外畫廊／品牌免填個人身分證字號，護照號碼為選填）。'
+                    : '點擊右側按鈕即可一鍵勾選所有基本規範與特別重大條款，接著直接填寫簽署人姓名及身分證（海外品牌可勾選海外模式免填身分證）即可快速送出。'}
                 </span>
               </div>
             </div>
@@ -958,7 +974,11 @@ export default function ExhibitorCompliancePage({ brand: parentBrand }: { brand?
             >
               <div className="flex items-center gap-2">
                 <Check className="w-4 h-4 text-emerald-400 stroke-[3px]" />
-                <span>已全數勾選所有合約規範與特別重大條款！請在下方填寫【簽署人法定姓名】與【身分證字號】即可直接送出。</span>
+                <span>
+                  {isOverseas
+                    ? '已全數勾選所有合約規範與特別重大條款！請在下方確認【簽署人法定姓名】即可直接送出（海外模式護照號碼為選填）。'
+                    : '已全數勾選所有合約規範與特別重大條款！請在下方填寫【簽署人法定姓名】與【身分證字號】（海外品牌可勾選下方海外模式免填）即可直接送出。'}
+                </span>
               </div>
               <button 
                 type="button" 
@@ -1387,6 +1407,56 @@ export default function ExhibitorCompliancePage({ brand: parentBrand }: { brand?
 
               {/* Online Signature inputs (Disabled if physical contract is uploaded) */}
               <div className={`space-y-5 transition-opacity ${physicalContractUrl ? 'opacity-40 pointer-events-none' : ''}`}>
+                {/* Overseas Gallery / Brand Privacy-Friendly Toggle */}
+                <div
+                  onClick={() => {
+                    if (!physicalContractUrl) {
+                      setIsOverseas(!isOverseas);
+                    }
+                  }}
+                  role="checkbox"
+                  aria-checked={isOverseas}
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (!physicalContractUrl && (e.key === 'Enter' || e.key === ' ')) {
+                      e.preventDefault();
+                      setIsOverseas(!isOverseas);
+                    }
+                  }}
+                  className={`p-4 rounded-xl border transition-all cursor-pointer flex items-start gap-3 select-none ${
+                    isOverseas
+                      ? 'bg-[#DFBA87]/15 border-[#DFBA87]/60 shadow-md shadow-[#DFBA87]/10'
+                      : 'bg-white/[0.03] border-white/10 hover:border-[#DFBA87]/40'
+                  }`}
+                >
+                  <div
+                    className={`w-5 h-5 mt-0.5 rounded border flex items-center justify-center flex-shrink-0 transition-all ${
+                      isOverseas
+                        ? 'bg-[#DFBA87] border-[#DFBA87] text-[#14120E]'
+                        : 'border-white/30 bg-black/40'
+                    }`}
+                  >
+                    {isOverseas && <Check className="w-3.5 h-3.5 stroke-[3px]" />}
+                  </div>
+                  <div className="space-y-1 text-xs leading-relaxed">
+                    <div className="flex flex-wrap items-center gap-2 font-semibold text-white">
+                      <Globe className="w-3.5 h-3.5 text-[#DFBA87] flex-shrink-0" />
+                      <span>我方為海外畫廊／海外品牌（International Gallery / Overseas Brand）</span>
+                      {isOverseas && (
+                        <span className="text-[10px] bg-[#DFBA87]/20 text-[#DFBA87] border border-[#DFBA87]/40 px-2 py-0.5 rounded font-mono">
+                          免填個人身分證字號
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-[11px] text-neutral-300 font-light">
+                      勾選後<strong>無須提供個人身分證字號</strong>；下方護照號碼改為<strong>「選填（可留空）」</strong>，僅需填寫簽署人姓名即可完成具正式效力之線上簽署。
+                    </p>
+                    <p className="text-[10.5px] text-neutral-400 font-light">
+                      For overseas galleries &amp; brands: Personal National ID is NOT required. Passport No. below is completely optional—you may enter your Passport No. or leave it blank to sign directly.
+                    </p>
+                  </div>
+                </div>
+
                 <div className="grid md:grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <label className="block text-[10px] font-semibold tracking-widest text-neutral-400 uppercase">
@@ -1399,7 +1469,7 @@ export default function ExhibitorCompliancePage({ brand: parentBrand }: { brand?
                         translate="no"
                         value={signedName}
                         onChange={(e) => setSignedName(e.target.value)}
-                        placeholder={physicalContractUrl ? "（使用實體合約，免填此欄）" : "請輸入法定代表人或授權簽署人姓名"}
+                        placeholder={physicalContractUrl ? "（使用實體合約，免填此欄）" : isOverseas ? "Representative / Director Full Name" : "請輸入法定代表人或授權簽署人姓名"}
                         className={`notranslate w-full text-xs border rounded-lg pl-10 pr-4 py-3 outline-none text-white transition-colors ${
                           attemptedSubmit && !physicalContractUrl && !isNameValid
                             ? 'border-rose-500 bg-rose-500/10 focus:border-rose-400'
@@ -1418,7 +1488,9 @@ export default function ExhibitorCompliancePage({ brand: parentBrand }: { brand?
 
                   <div className="space-y-2">
                     <label className="block text-[10px] font-semibold tracking-widest text-neutral-400 uppercase">
-                      簽署人身分證字號／護照或法人編號 SIGNER ID / PASSPORT NO. *
+                      {isOverseas
+                        ? '簽署人護照號碼 PASSPORT NO.（選填 Optional — 免填身分證）'
+                        : '簽署人身分證字號 SIGNER NATIONAL ID *'}
                     </label>
                     <div className="relative">
                       <input 
@@ -1427,10 +1499,18 @@ export default function ExhibitorCompliancePage({ brand: parentBrand }: { brand?
                         translate="no"
                         value={signerIdNumber}
                         onChange={(e) => setSignerIdNumber(e.target.value)}
-                        placeholder={physicalContractUrl ? "（使用實體合約，免填此欄）" : "身分證字號／海外參展商可填護照號碼或法人編號"}
+                        placeholder={
+                          physicalContractUrl
+                            ? "（使用實體合約，免填此欄）"
+                            : isOverseas
+                            ? "選填 Optional：可提供護照號碼，或留空直接送出簽署"
+                            : "請輸入台灣身分證字號（海外品牌請勾選上方海外選項即可免填）"
+                        }
                         className={`notranslate w-full text-xs border rounded-lg pl-10 pr-4 py-3 outline-none text-white transition-colors font-mono ${
                           attemptedSubmit && !physicalContractUrl && !isIdValid
                             ? 'border-rose-500 bg-rose-500/10 focus:border-rose-400'
+                            : isOverseas
+                            ? 'border-[#DFBA87]/35 focus:border-[#DFBA87] bg-white/5'
                             : 'border-white/10 focus:border-[#C9A96E] bg-white/5'
                         }`}
                         disabled={!!physicalContractUrl}
@@ -1439,7 +1519,7 @@ export default function ExhibitorCompliancePage({ brand: parentBrand }: { brand?
                     </div>
                     {attemptedSubmit && !physicalContractUrl && !isIdValid && (
                       <p className="text-[11px] text-rose-400 flex items-center gap-1 font-mono">
-                        <AlertCircle className="w-3 h-3" /> 請填寫授權簽署人身分證字號
+                        <AlertCircle className="w-3 h-3" /> 請填寫授權簽署人身分證字號（海外畫廊／品牌請勾選上方海外選項即可免填）
                       </p>
                     )}
                   </div>
@@ -1503,7 +1583,7 @@ export default function ExhibitorCompliancePage({ brand: parentBrand }: { brand?
                     attemptedSubmit && !isPrivacyValid ? 'text-rose-200' : 'text-neutral-400'
                   }`}
                 >
-                  本人確認並同意 <strong className="text-neutral-200 underline">《隱私權政策與個資蒐集聲明》</strong>。主辦單位承諾：本表單所蒐集之身分證字號與用印合約檔案，僅供本屆大展締約、法務備查與身分核實使用，並將採用完善的加密存儲措施保護，本展會結束後 60 日內將對此類機敏性資料進行去識別化或全數刪除。 *
+                  本人確認並同意 <strong className="text-neutral-200 underline">《隱私權政策與個資蒐集聲明》</strong>。主辦單位承諾：海外畫廊／品牌無須提供個人身分證字號；本表單所蒐集之證件／護照號碼（如自願提供）與用印合約檔案，僅供本屆大展締約與法務備查使用，並採用完善加密存儲保護，展會結束後 60 日內將進行去識別化或全數刪除。 *
                 </div>
               </div>
 
