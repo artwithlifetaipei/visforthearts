@@ -1057,31 +1057,6 @@ export default function VIPDashboard() {
                     )}
                 </motion.section>
 
-                {/* ── 04. Curated Experiences ────────────────────────────── */}
-                <section className="mt-6 grid grid-cols-2 gap-4">
-                    {[
-                        { href: '/vip/blind-box', img: '/vip_lobby_bg.jpg', tag: 'Curated', title: '品味預測迎賓禮', sub: 'Taste Prediction Gift' },
-                        { href: '/vip/story', img: 'https://images.unsplash.com/photo-1579783902614-a3fb3927b6a5?q=80&w=600&auto=format&fit=crop', tag: 'Aesthetic', title: '你與哪位藝術家有所共感？', sub: 'Artist Resonance' },
-                    ].map((c) => (
-                        <motion.button
-                            key={c.href}
-                            whileHover={{ scale: 0.985 }}
-                            whileTap={{ scale: 0.96 }}
-                            transition={{ duration: 0.3 }}
-                            onClick={() => router.push(c.href)}
-                            className="aspect-[4/5] sm:aspect-[16/9] p-5 sm:p-7 flex flex-col justify-between text-left rounded-3xl border border-white/12 relative overflow-hidden group shadow-2xl shadow-black/60 cursor-pointer"
-                        >
-                            <img src={c.img} alt="" className="absolute inset-0 w-full h-full object-cover transition-transform duration-[1.2s] ease-out group-hover:scale-110" />
-                            <div className="absolute inset-0 bg-gradient-to-b from-black/70 via-black/25 to-black/85" />
-                            <span className="relative z-10 text-[11px] font-mono tracking-[0.35em] uppercase font-semibold text-[#DFBA87]">{c.tag}</span>
-                            <div className="relative z-10">
-                                <h3 className="text-base sm:text-xl font-serif text-white tracking-wide leading-snug">{c.title}</h3>
-                                <p className="mt-1 text-xs text-white/60 tracking-wider">{c.sub} →</p>
-                            </div>
-                        </motion.button>
-                    ))}
-                </section>
-
                 {/* ── 05. Entry Notice ───────────────────────────────────── */}
                 <section className={`mt-6 ${glassCard} p-6 sm:p-7`}>
                     <div className="flex items-center gap-2">
