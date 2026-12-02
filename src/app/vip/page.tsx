@@ -121,25 +121,20 @@ export default function VIPLoginPage() {
                 }
             }
 
-            // Step 2: Email is approved — send the magic link (OTP)
-            const { error } = await supabase.auth.signInWithOtp({
-                email: formattedEmail,
-                options: {
-                    emailRedirectTo: `${window.location.origin}/vip/onboarding`,
-                    shouldCreateUser: true, // This ensures new users are created AND sent the Magic Link template
-                },
+            // Step 2: Email is approved — send the Permanent Reusable VIS VIP Pass Email
+            const res = await fetch('/api/vip/send-pass-link', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email: formattedEmail }),
             });
+            const data = await res.json();
 
-            if (error) {
-                console.error('OTP Send error:', error);
-                if (error.status === 429 || error.message.includes('rate limit') || error.message.includes('once every 60 seconds')) {
-                    setMessage('發送過於頻繁，請於 60 秒後再試。');
-                } else {
-                    setMessage(`發送失敗，請稍後再試。Error: ${formatVipError(error.message, 'zh')}`);
-                }
+            if (!res.ok || !data?.success) {
+                console.error('Permanent pass link send error:', data?.error);
+                setMessage(data?.error || '發送失敗，請稍後再試。');
             } else {
                 setIsSent(true);
-                setMessage('專屬邀請連結已發送至您的信箱，請查收。');
+                setMessage(data.message || '您的專屬永久數位通行證已發送至信箱，之後隨時點擊信中按鈕即可重複開啟，不會過期。');
             }
         } catch (err: any) {
             console.error('Unexpected error during VIP login:', err);

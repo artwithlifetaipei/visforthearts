@@ -75,6 +75,7 @@ export default function VIPAdminPage() {
     const [broadcastContent, setBroadcastContent] = useState('');
     const [isBroadcasting, setIsBroadcasting] = useState(false);
     const [broadcastFeedback, setBroadcastFeedback] = useState('');
+    const [resendingPassEmail, setResendingPassEmail] = useState('');
 
     const compressImage = (file: File): Promise<string> => {
         return new Promise((resolve, reject) => {
@@ -200,6 +201,35 @@ export default function VIPAdminPage() {
             alert(`更新身份別連線異常：${err.message || err}`);
         } finally {
             setUpdatingTierEmail('');
+        }
+    };
+
+    const handleResendPass = async (email: string) => {
+        if (!email || resendingPassEmail === email) return;
+        if (!confirm(`確定要寄送「永久可重複開啟」的 VIP 數位通行證信件給 ${email} 嗎？`)) return;
+        setResendingPassEmail(email);
+        try {
+            const { data: { session } } = await supabase.auth.getSession();
+            const token = session?.access_token || '';
+
+            const res = await fetch('/api/vip/approve', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${token}`
+                },
+                body: JSON.stringify({ applicationEmail: email, action: 'resend_pass' })
+            });
+            const data = await res.json();
+            if (!res.ok) {
+                alert(data.error || '重寄永久通行證信件失敗');
+            } else {
+                alert(`✓ ${data.message || '已成功寄出永久通行證信件！'}`);
+            }
+        } catch (err: any) {
+            alert(`寄送連線異常：${err.message || err}`);
+        } finally {
+            setResendingPassEmail('');
         }
     };
 
@@ -1245,6 +1275,16 @@ export default function VIPAdminPage() {
                                                             {vip.rsvp_status}
                                                         </p>
                                                     </div>
+                                                    {(!vip.status || vip.status === 'Approved') && (
+                                                        <button
+                                                            onClick={() => handleResendPass(vip.email)}
+                                                            disabled={resendingPassEmail === vip.email}
+                                                            className="text-[9px] tracking-widest uppercase border border-[#DFBA87]/40 text-[#DFBA87] hover:bg-[#DFBA87] hover:text-black px-2.5 py-1 rounded-xs transition-all duration-300 disabled:opacity-50 cursor-pointer"
+                                                            title="寄出「永久可重複開啟」的 VIS 專屬數位通行證信件"
+                                                        >
+                                                            {resendingPassEmail === vip.email ? '寄送中...' : '重寄永久連結'}
+                                                        </button>
+                                                    )}
                                                     <button
                                                         onClick={() => handleDeleteAudience(vip.id, vip.email)}
                                                         disabled={deletingId === vip.id}

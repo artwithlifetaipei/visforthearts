@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { createServerClient } from '@supabase/ssr';
 import { createClient } from '@supabase/supabase-js';
 import { cookies } from 'next/headers';
+import { sendVipPassEmail } from '@/lib/vipPassLink';
 
 const ADMIN_EMAILS = [
     'artwithlifetaipei@gmail.com',
@@ -94,26 +95,69 @@ export async function POST(req: Request) {
                 }, { status: 500 });
             }
 
-            // 3. Dispatch the Magic Link (OTP) directly
-            const { error: otpError } = await supabase.auth.signInWithOtp({
+            // 3. Dispatch Permanent Reusable VIS VIP Pass Email (artwithlifetaipei@gmail.com)
+            const approvedRow = updateData[0];
+            const reqOrigin = new URL(req.url).origin;
+            const passOrigin = reqOrigin.includes('localhost') ? reqOrigin : 'https://www.visforthearts.com';
+
+            const mailResult = await sendVipPassEmail({
                 email: targetEmail,
-                options: {
-                    emailRedirectTo: `${new URL(req.url).origin}/vip/onboarding`,
-                    shouldCreateUser: true
-                }
+                name: approvedRow?.name || '',
+                tier: approvedRow?.tier || tier || 'VIP',
+                origin: passOrigin,
             });
 
-            if (otpError) {
-                console.warn('Magic link send warning (User status is Approved but email might have failed):', otpError);
-                return NextResponse.json({ 
-                    success: true, 
-                    message: 'VIP status approved, but failed to auto-send magic link. User can now login manually.' 
+            if (!mailResult.sent) {
+                console.warn('Permanent VIP pass email warning (User status is Approved but email failed):', mailResult.error);
+                return NextResponse.json({
+                    success: true,
+                    message: `VIP 資格已核准，但專屬通行信寄送暫時失敗（${mailResult.error || '請稍後按重寄永久連結'}）。`
                 });
             }
 
-            return NextResponse.json({ 
-                success: true, 
-                message: 'VIP status approved and magic link sent successfully.' 
+            return NextResponse.json({
+                success: true,
+                message: 'VIP 資格已核准，並已寄出「永久可重複開啟」的專屬數位通行證信件！'
+            });
+
+        } else if (action === 'resend_pass') {
+            const { data: guestRow, error: fetchErr } = await supabase
+                .from('vip_allowlist')
+                .select('id, email, name, tier, status')
+                .ilike('email', targetEmail)
+                .maybeSingle();
+
+            if (fetchErr || !guestRow) {
+                return NextResponse.json({
+                    error: '找不到此貴賓名單資料，無法重寄通行證。'
+                }, { status: 404 });
+            }
+
+            if (guestRow.status && guestRow.status !== 'Approved') {
+                return NextResponse.json({
+                    error: '此貴賓目前尚未核准（需為 Approved 狀態才可寄送永久通行證）。'
+                }, { status: 400 });
+            }
+
+            const reqOrigin = new URL(req.url).origin;
+            const passOrigin = reqOrigin.includes('localhost') ? reqOrigin : 'https://www.visforthearts.com';
+
+            const mailResult = await sendVipPassEmail({
+                email: targetEmail,
+                name: guestRow.name || '',
+                tier: guestRow.tier || 'VIP',
+                origin: passOrigin,
+            });
+
+            if (!mailResult.sent) {
+                return NextResponse.json({
+                    error: `重寄永久通行信失敗：${mailResult.error || '請稍後再試'}`
+                }, { status: 500 });
+            }
+
+            return NextResponse.json({
+                success: true,
+                message: `已成功重寄「永久可重複開啟」的 ${guestRow.tier || 'VIP'} 通行證信件至 ${targetEmail}！`
             });
 
         } else if (action === 'update_tier') {

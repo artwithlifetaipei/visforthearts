@@ -351,23 +351,33 @@ export default function StaffScannerPage() {
             // 2. Fetch all members in allowlist
             const { data: allowlistData } = await supabase
                 .from('vip_allowlist')
-                .select('email, name, tier, role');
+                .select('id, email, name, tier, role, status');
 
-            if (!usersData || !allowlistData) return;
+            if (!allowlistData) return;
 
             // 3. Compile Allowlist map: email -> details
             const allowlistMap: Record<string, { name: string | null; tier: 'VIP' | 'SVIP'; role: string }> = {};
+            const guestCache: Record<string, CachedGuest> = {};
             allowlistData.forEach(item => {
-                allowlistMap[item.email.toLowerCase().trim()] = {
+                if (item.status && item.status !== 'Approved') return;
+                const entry: CachedGuest = {
+                    email: item.email,
                     name: item.name,
-                    tier: item.tier as 'VIP' | 'SVIP',
+                    tier: (item.tier === 'SVIP' ? 'SVIP' : 'VIP') as 'VIP' | 'SVIP',
                     role: item.role
                 };
+                allowlistMap[item.email.toLowerCase().trim()] = {
+                    name: entry.name,
+                    tier: entry.tier,
+                    role: entry.role
+                };
+                if (item.id) {
+                    guestCache[`VIP_PASS:${item.id}`] = entry;
+                }
             });
 
             // 4. Map user_id (UUID) -> Allowlist Details
-            const guestCache: Record<string, CachedGuest> = {};
-            usersData.forEach(user => {
+            (usersData || []).forEach(user => {
                 const details = allowlistMap[user.email.toLowerCase().trim()];
                 if (details) {
                     guestCache[user.id] = {
@@ -584,32 +594,58 @@ export default function StaffScannerPage() {
         // 3. Dynamic online lookup fallback if not cached
         if (!guest && navigator.onLine) {
             try {
-                const { data: userData } = await supabase
-                    .from('users')
-                    .select('email')
-                    .eq('id', userId)
-                    .single();
-                
-                if (userData) {
-                    const { data: allowlistData } = await supabase
+                if (userId.startsWith('VIP_PASS:') || userId.startsWith('VIP_EMAIL:')) {
+                    const isPassId = userId.startsWith('VIP_PASS:');
+                    const lookupVal = isPassId ? userId.slice(9).trim() : userId.slice(10).trim();
+                    const allowQuery = supabase
                         .from('vip_allowlist')
-                        .select('name, tier, role')
-                        .eq('email', userData.email)
-                        .single();
-                    
-                    if (allowlistData) {
+                        .select('id, email, name, tier, role, status');
+                    const { data: allowlistData } = isPassId
+                        ? await allowQuery.eq('id', lookupVal).maybeSingle()
+                        : await allowQuery.ilike('email', lookupVal).maybeSingle();
+
+                    if (allowlistData && (!allowlistData.status || allowlistData.status === 'Approved')) {
                         guest = {
-                            email: userData.email,
+                            email: allowlistData.email,
                             name: allowlistData.name,
-                            tier: allowlistData.tier as 'VIP' | 'SVIP',
+                            tier: (allowlistData.tier === 'SVIP' ? 'SVIP' : 'VIP') as 'VIP' | 'SVIP',
                             role: allowlistData.role
                         };
-                        // Write back to cache
                         guestCache[userId] = guest;
                         try {
                             localStorage.setItem('vcheck_guest_cache', JSON.stringify(guestCache));
                         } catch (e) {
                             console.warn('Failed to write guest cache fallback during verification:', e);
+                        }
+                    }
+                } else {
+                    const { data: userData } = await supabase
+                        .from('users')
+                        .select('email')
+                        .eq('id', userId)
+                        .single();
+                    
+                    if (userData) {
+                        const { data: allowlistData } = await supabase
+                            .from('vip_allowlist')
+                            .select('name, tier, role')
+                            .eq('email', userData.email)
+                            .single();
+                        
+                        if (allowlistData) {
+                            guest = {
+                                email: userData.email,
+                                name: allowlistData.name,
+                                tier: allowlistData.tier as 'VIP' | 'SVIP',
+                                role: allowlistData.role
+                            };
+                            // Write back to cache
+                            guestCache[userId] = guest;
+                            try {
+                                localStorage.setItem('vcheck_guest_cache', JSON.stringify(guestCache));
+                            } catch (e) {
+                                console.warn('Failed to write guest cache fallback during verification:', e);
+                            }
                         }
                     }
                 }
@@ -667,9 +703,10 @@ export default function StaffScannerPage() {
         });
 
         // 6. Push to Sync Queue
+        const normalizedCheckinUserId = userId.startsWith('VIP_PASS:') ? userId.slice(9) : userId;
         const newLog: ScanLog = {
             id: crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).substring(2),
-            user_id: userId,
+            user_id: normalizedCheckinUserId,
             email: guest.email,
             name: guest.name,
             tier: guest.tier,
@@ -707,8 +744,14 @@ export default function StaffScannerPage() {
 
     // Decode QR Scan
     const handleQRScanDecoded = (decodedText: string) => {
-        // QR Code holds `[user_id]:[timestamp]`
-        const parts = decodedText.split(':');
+        const cleanText = decodedText.trim();
+        // Permanent Direct VIP Pass format (`VIP_PASS:<uuid>` or `VIP_EMAIL:<email>`)
+        if (cleanText.startsWith('VIP_PASS:') || cleanText.startsWith('VIP_EMAIL:')) {
+            processVerification(cleanText);
+            return;
+        }
+        // Standard QR Code holds `[user_id]:[timestamp]`
+        const parts = cleanText.split(':');
         if (parts.length >= 1) {
             const userId = parts[0];
             // Simple UUID layout validation to filter out noisy QR tags

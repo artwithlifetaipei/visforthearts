@@ -4,6 +4,7 @@ import { createClient } from '@supabase/supabase-js';
 import { cookies } from 'next/headers';
 import nodemailer from 'nodemailer';
 import { formatFriendlyError } from '@/lib/friendlyError';
+import { buildVipPassUrl } from '@/lib/vipPassLink';
 
 export const dynamic = 'force-dynamic';
 
@@ -233,7 +234,7 @@ export async function POST(req: Request) {
         let emailErrorMsg: string | null = null;
 
         if (transporter && !skip_email) {
-            const passUrl = `https://www.visforthearts.com/vip?email=${encodeURIComponent(normalizedEmail)}`;
+            const passUrl = buildVipPassUrl(normalizedEmail, 'https://www.visforthearts.com');
             const isSvip = selectedTier === 'SVIP';
             const tierBadgeText = isSvip ? '✦ SVIP 尊榮預展暨開幕晚會專屬通行資格' : '✦ VIP 展期尊榮通行證';
             const subject = `【${brand_name_zh} 敬邀】您獲邀出席 VIS Contemporary Culture（${isSvip ? '專屬 SVIP 開幕晚會通行禮遇' : '專屬 VIP 展期尊榮通行證'}）`;
@@ -287,7 +288,10 @@ export async function POST(req: Request) {
       </p>
 
       <div class="btn-container">
-        <a href="${passUrl}" class="btn">立即領取我的數位貴賓卡 →</a>
+        <a href="${passUrl}" class="btn">開啟我的專屬數位貴賓卡 →</a>
+        <div style="font-size: 11.5px; color: #DFBA87; margin-top: 12px; line-height: 1.6;">
+          ✦ 此按鈕為您的個人專屬永久連結，不限點擊次數、不會過期，現場入場時亦可直接從信箱點開出示 QR Code。
+        </div>
       </div>
 
       <div class="fair-info-card">
