@@ -1066,7 +1066,7 @@ export default function VIPDashboard() {
                     <ul className="mt-3 grid grid-cols-1 md:grid-cols-3 gap-3 text-xs sm:text-sm text-neutral-300 leading-relaxed">
                         <li className="p-4 rounded-2xl bg-white/[0.03] border border-white/8"><strong className="text-white font-medium">個人專屬不可轉讓</strong><br />本數位憑證為貴賓個人專屬權益，嚴禁轉傳、重製或轉讓他人使用。</li>
                         <li className="p-4 rounded-2xl bg-white/[0.03] border border-white/8"><strong className="text-white font-medium">單一時段單次核銷</strong><br />為維護觀展品質與安全，同一帳號於單一時段限單次掃碼入場。</li>
-                        <li className="p-4 rounded-2xl bg-white/[0.03] border border-white/8"><strong className="text-white font-medium">登入身份永久保留</strong><br />登入後系統將自動為您保留 {tier.code} 貴賓身份，無需重複驗證。</li>
+                        <li className="p-4 rounded-2xl bg-white/[0.03] border border-white/8"><strong className="text-white font-medium">按鈕一鍵快速登入</strong><br />登入後系統將開啟您的 {tier.code} 貴賓身份，無需重複驗證，至電郵中按鈕即可再次登入。</li>
                     </ul>
                 </section>
 
