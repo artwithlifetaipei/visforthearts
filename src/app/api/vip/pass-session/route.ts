@@ -11,36 +11,12 @@ const ADMIN_EMAILS = [
   'visvipteam@gmail.com',
 ];
 
-let cachedAdminClient: any = null;
-let cachedAdminExpiresAt = 0;
-
-async function getAdminDbClient() {
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (serviceKey) {
-    return createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, serviceKey, {
-      auth: { persistSession: false, autoRefreshToken: false },
-    });
-  }
-
-  const now = Date.now();
-  if (cachedAdminClient && cachedAdminExpiresAt > now) {
-    return cachedAdminClient;
-  }
-
-  const client = createClient(
+function createStatelessAnonClient() {
+  return createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     { auth: { persistSession: false, autoRefreshToken: false } }
   );
-  const { error } = await client.auth.signInWithPassword({
-    email: process.env.ADMIN_TEST_EMAIL || 'artwithlifetaipei@gmail.com',
-    password: process.env.ADMIN_TEST_PASSWORD || 'Kuo76443173',
-  });
-  if (!error) {
-    cachedAdminClient = client;
-    cachedAdminExpiresAt = now + 25 * 60 * 1000;
-  }
-  return client;
 }
 
 export async function POST(req: Request) {
@@ -58,20 +34,36 @@ export async function POST(req: Request) {
 
     const email = verified.email;
     const isAdmin = ADMIN_EMAILS.includes(email);
-    const adminDb = await getAdminDbClient();
+    const derivedPassword = deriveVipPassPassword(email);
 
-    // 1. Live allowlist verification (ensures revoked/deleted VIPs immediately lose access)
-    const { data: allowRow, error: allowErr } = await adminDb
+    const dbClient = process.env.SUPABASE_SERVICE_ROLE_KEY
+      ? createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY, {
+          auth: { persistSession: false, autoRefreshToken: false },
+        })
+      : createStatelessAnonClient();
+
+    const authClient = createStatelessAnonClient();
+
+    // Round-trip 1 (PARALLEL): Check live vip_allowlist AND attempt fast signInWithPassword simultaneously.
+    // Skip derived-password signIn for known admin accounts (they use custom passwords) to save latency.
+    const allowlistPromise = dbClient
       .from('vip_allowlist')
       .select('id, email, name, tier, role, status')
       .ilike('email', email)
       .maybeSingle();
 
-    if (allowErr) {
-      console.error('[vip/pass-session] allowlist error:', allowErr);
+    const signInPromise = isAdmin
+      ? Promise.resolve({ data: { session: null }, error: null } as any)
+      : authClient.auth.signInWithPassword({ email, password: derivedPassword });
+
+    const [allowRes, signInRes] = await Promise.all([allowlistPromise, signInPromise]);
+
+    if (allowRes.error) {
+      console.error('[vip/pass-session] allowlist error:', allowRes.error);
       return NextResponse.json({ error: '系統驗證暫時異常，請稍後重試。' }, { status: 500 });
     }
 
+    const allowRow = allowRes.data;
     const isApproved = allowRow && (!allowRow.status || allowRow.status === 'Approved');
     if (!isApproved && !isAdmin) {
       return NextResponse.json(
@@ -88,22 +80,8 @@ export async function POST(req: Request) {
       role: allowRow?.role || 'VIP',
     };
 
-    // 2. Attempt full reusable Supabase Auth session via deterministic server-only credential
-    const publicAuthClient = createClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-      { auth: { persistSession: false, autoRefreshToken: false } }
-    );
-
-    const derivedPassword = deriveVipPassPassword(email);
-
-    // 2a. Try direct sign-in first (instant for returning VIPs on any device)
-    const signInRes = await publicAuthClient.auth.signInWithPassword({
-      email,
-      password: derivedPassword,
-    });
-
-    if (signInRes.data?.session) {
+    // Fast path: returning VIP signed in on the very first parallel round-trip!
+    if (signInRes?.data?.session) {
       return NextResponse.json({
         success: true,
         mode: 'session',
@@ -113,29 +91,31 @@ export async function POST(req: Request) {
       });
     }
 
-    // 2b. If not registered yet, signUp with auto-confirm
-    const signUpRes = await publicAuthClient.auth.signUp({
-      email,
-      password: derivedPassword,
-      options: {
-        data: {
-          role: 'vip',
-          name: guestInfo.name,
+    // Round-trip 2 (ONLY for first-time non-admin VIPs): auto-create confirmed Supabase Auth user
+    if (!isAdmin) {
+      const signUpRes = await authClient.auth.signUp({
+        email,
+        password: derivedPassword,
+        options: {
+          data: {
+            role: 'vip',
+            name: guestInfo.name,
+          },
         },
-      },
-    });
-
-    if (signUpRes.data?.session) {
-      return NextResponse.json({
-        success: true,
-        mode: 'session',
-        access_token: signUpRes.data.session.access_token,
-        refresh_token: signUpRes.data.session.refresh_token,
-        guest: guestInfo,
       });
+
+      if (signUpRes.data?.session) {
+        return NextResponse.json({
+          success: true,
+          mode: 'session',
+          access_token: signUpRes.data.session.access_token,
+          refresh_token: signUpRes.data.session.refresh_token,
+          guest: guestInfo,
+        });
+      }
     }
 
-    // 2c. If service role key exists and user already had an older password/OTP account, generate fresh one-click token_hash on the fly
+    // Optional service_role fallback for pre-existing custom-password accounts
     if (process.env.SUPABASE_SERVICE_ROLE_KEY) {
       const serviceAdmin = createClient(
         process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -158,31 +138,15 @@ export async function POST(req: Request) {
       }
     }
 
-    // 2d. Bulletproof Fallback: Instant Verified Digital Pass (works even for pre-existing custom-password accounts)
-    let existingUserId: string | null = null;
-    try {
-      const { data: uRow } = await adminDb
-        .from('users')
-        .select('id')
-        .ilike('email', email)
-        .maybeSingle();
-      if (uRow?.id) existingUserId = uRow.id;
-    } catch {
-      // non-blocking
-    }
-
-    const qrCode = existingUserId
-      ? `${existingUserId}:${Date.now()}`
-      : allowRow?.id
-      ? `VIP_PASS:${allowRow.id}`
-      : `VIP_EMAIL:${email}`;
+    // Instant Verified Direct Pass (zero extra DB wait — scanner natively verifies VIP_PASS:<allowlist_id> online & offline!)
+    const qrCode = allowRow?.id ? `VIP_PASS:${allowRow.id}` : `VIP_EMAIL:${email}`;
 
     return NextResponse.json({
       success: true,
       mode: 'direct_pass',
       guest: {
         ...guestInfo,
-        user_id: existingUserId,
+        user_id: null,
         qr_code: qrCode,
       },
     });

@@ -19,6 +19,19 @@ interface DirectPassGuest {
   qr_code: string;
 }
 
+function decodeTokenEmailHint(token: string): string | null {
+  try {
+    const payload = token.trim().split('.')[0];
+    if (!payload) return null;
+    const base64 = payload.replace(/-/g, '+').replace(/_/g, '/');
+    const padded = base64 + '='.repeat((4 - (base64.length % 4)) % 4);
+    const decoded = atob(padded).toLowerCase().trim();
+    return decoded.includes('@') ? decoded : null;
+  } catch {
+    return null;
+  }
+}
+
 function VipPassContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -38,6 +51,22 @@ function VipPassContent() {
           setStatus('error');
         }
         return;
+      }
+
+      // Fast Path (0ms server wait): If browser ALREADY has a valid Supabase session for this exact email,
+      // jump directly to /vip/dashboard (which handles onboarding redirect automatically if needed).
+      try {
+        const emailHint = decodeTokenEmailHint(token);
+        if (emailHint) {
+          const { data: localSession } = await supabase.auth.getSession();
+          const currentEmail = localSession?.session?.user?.email?.toLowerCase().trim();
+          if (currentEmail && currentEmail === emailHint) {
+            router.replace('/vip/dashboard');
+            return;
+          }
+        }
+      } catch {
+        // Proceed with server pass-session verification
       }
 
       try {
@@ -65,25 +94,9 @@ function VipPassContent() {
           });
 
           if (!sessionErr && sessionData?.user) {
-            // Check if onboarding already completed so returning VIPs land directly on dashboard
-            try {
-              const { data: profile } = await supabase
-                .from('users')
-                .select('birthdate, identity_type')
-                .eq('id', sessionData.user.id)
-                .maybeSingle();
-
-              if (!isMounted) return;
-              if (profile?.birthdate && profile?.identity_type) {
-                router.replace('/vip/dashboard');
-              } else {
-                router.replace('/vip/onboarding');
-              }
-              return;
-            } catch {
-              if (isMounted) router.replace('/vip/onboarding');
-              return;
-            }
+            // Jump directly to /vip/dashboard (auto-routes to /vip/onboarding only if profile incomplete)
+            if (isMounted) router.replace('/vip/dashboard');
+            return;
           }
         }
 
@@ -94,7 +107,7 @@ function VipPassContent() {
             type: 'magiclink',
           });
           if (!otpErr && isMounted) {
-            router.replace('/vip/onboarding');
+            router.replace('/vip/dashboard');
             return;
           }
         }
@@ -102,18 +115,6 @@ function VipPassContent() {
         // Case 3: Direct Verified Pass fallback (works for pre-existing custom-password accounts too)
         const directGuest: DirectPassGuest | undefined = data.guest;
         if (directGuest) {
-          // If browser ALREADY has a live session for this exact email, go straight to full dashboard
-          try {
-            const { data: existingSession } = await supabase.auth.getSession();
-            const currentEmail = existingSession?.session?.user?.email?.toLowerCase().trim();
-            if (currentEmail && currentEmail === directGuest.email.toLowerCase().trim()) {
-              router.replace('/vip/onboarding');
-              return;
-            }
-          } catch {
-            // ignore session check errors
-          }
-
           if (isMounted) {
             setGuest(directGuest);
             setStatus('direct_pass');
