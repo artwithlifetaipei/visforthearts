@@ -289,8 +289,8 @@ export async function POST(req: Request) {
 
       <div class="btn-container">
         <a href="${passUrl}" class="btn">開啟我的專屬數位貴賓卡 →</a>
-        <div style="font-size: 11.5px; color: #DFBA87; margin-top: 12px; line-height: 1.6;">
-          ✦ 此按鈕為您的個人專屬永久連結，不限點擊次數、不會過期，現場入場時亦可直接從信箱點開出示 QR Code。
+        <div style="font-size: 11.5px; color: #DFBA87; margin-top: 12px; line-height: 1.7;">
+          ✦ <strong>重要提醒：</strong>此按鈕為您個人專屬的<strong>永久有效連結</strong>（不限點擊次數、不會過期），<strong>請妥善保管本信件並請勿轉寄他人</strong>；展期入場時直接從信箱點開即可出示 QR Code 快速通行。
         </div>
       </div>
 

@@ -198,11 +198,11 @@ export function buildVipPassEmailContent(opts: VipPassEmailOptions): {
               </div>
 
               <!-- Reusable Reassurance Box -->
-              <div style="background-color: rgba(255, 255, 255, 0.04); border: 1px solid rgba(223, 186, 135, 0.22); border-left: 3px solid #DFBA87; border-radius: 4px; padding: 14px 16px; margin: 18px 0 26px; font-size: 12.5px; line-height: 1.75; color: #CFC9BF;">
-                <strong style="color: #DFBA87;">✦ 貼心提醒｜永久有效・免記密碼・隨時重複開啟</strong><br/>
-                請保留本信件！上方按鈕為您的個人專屬連結，<strong>不限點擊次數、不會過期</strong>，且無需記憶密碼。展期前可隨時開啟查看，活動當天在現場入口直接從信箱點擊按鈕出示專屬 QR Code，即可快速感應入場。<br/>
+              <div style="background-color: rgba(255, 255, 255, 0.04); border: 1px solid rgba(223, 186, 135, 0.28); border-left: 3px solid #DFBA87; border-radius: 4px; padding: 14px 16px; margin: 18px 0 26px; font-size: 12.5px; line-height: 1.8; color: #CFC9BF;">
+                <strong style="color: #DFBA87;">✦ 重要提醒｜此為您的專屬永久連結，請妥善保管</strong><br/>
+                上方按鈕為您個人專屬的<strong>永久有效登入連結（不限點擊次數、不會過期、免記密碼）</strong>。<strong>請務必妥善保管本信件，並請勿將此專屬連結轉寄或分享予他人</strong>，以免影響您的個人貴賓權益。展期前隨時可重複開啟查看，活動當天於現場入口直接從信箱點擊按鈕出示專屬 QR Code 即可快速感應入場。<br/>
                 <span style="font-size: 11.5px; color: #9C958B; display: block; margin-top: 6px;">
-                  Please keep this email. Your personal button above never expires and can be tapped anytime—including right at the venue entrance—to open your pass and QR code directly.
+                  Important: The button above is your personal permanent access link (never expires and can be opened anytime). Please keep this email safe and do not forward or share this personal link with others. Simply tap it at the venue entrance to display your QR code for fast-track admission.
                 </span>
               </div>
 
