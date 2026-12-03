@@ -83,4 +83,8 @@
     4. `nacho Co.`（`kenhamashita@gmail.com`）
     5. `JEWELRY STUDIO KOH`（`jewelrystudio.koh@gmail.com` — 旅台品牌，統一固定寄全英文版）
   - **特別備註**：`KUO JEWELLERY`（`anfenkuo@gmail.com`）固定寄**中文版**；其餘台灣參展品牌一律寄**中文版**。
+- **多組聯絡信箱品牌（群發時務必同時寄送所有信箱）**：
+  - `有好研製 / elaceite`：`walle@elaceite.com.tw`、`ziyochen@elaceite.com.tw`
+  - `Dan Retro & Furniture`：`danretro2018@gmail.com`、`info.danretro@gmail.com`
+  - `VINGTSIX`：`vingtsix2626@gmail.com`、`a7572224@gmail.com`
 
