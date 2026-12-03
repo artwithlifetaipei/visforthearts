@@ -36,6 +36,12 @@ const OFFICIAL_VIS_BRAND: BrandEntry = {
     is_ticket_brand: false,
 };
 
+const PUBLIC_DAYS = [
+    { dateStr: '2027/1/7 (四)', zhLabel: '2027 年 1 月 7 日', enLabel: 'January 7', hours: '12:00–18:00', shortZh: '1/7 (四)' },
+    { dateStr: '2027/1/8 (五)', zhLabel: '2027 年 1 月 8 日', enLabel: 'January 8', hours: '12:00–18:00', shortZh: '1/8 (五)' },
+    { dateStr: '2027/1/9 (六)', zhLabel: '2027 年 1 月 9 日', enLabel: 'January 9', hours: '13:00–19:00', shortZh: '1/9 (六)' },
+];
+
 function normalizeText(text: string): string {
     return (text || '').toLowerCase().replace(/[^a-z0-9\u4e00-\u9fa5]/g, '').trim();
 }
@@ -333,6 +339,16 @@ function TicketRegistrationContent() {
         }
     };
 
+    const slotsForActiveDate = useMemo(() => {
+        const filtered = slots.filter((s) => s.date_str === selectedDateKey);
+        return filtered.length > 0 ? filtered : slots;
+    }, [slots, selectedDateKey]);
+
+    const selectedSlotObj = useMemo(
+        () => slots.find((s) => s.id === selectedSlotId) || null,
+        [slots, selectedSlotId]
+    );
+
     if (isLoading || !isMounted) {
         return (
             <div className="min-h-screen bg-[#0D0C0B] flex items-center justify-center text-[#DFBA87] relative overflow-hidden">
@@ -358,22 +374,6 @@ function TicketRegistrationContent() {
             </div>
         );
     }
-
-    const PUBLIC_DAYS = useMemo(() => [
-        { dateStr: '2027/1/7 (四)', zhLabel: '2027 年 1 月 7 日', enLabel: 'January 7', hours: '12:00–18:00', shortZh: '1/7 (四)' },
-        { dateStr: '2027/1/8 (五)', zhLabel: '2027 年 1 月 8 日', enLabel: 'January 8', hours: '12:00–18:00', shortZh: '1/8 (五)' },
-        { dateStr: '2027/1/9 (六)', zhLabel: '2027 年 1 月 9 日', enLabel: 'January 9', hours: '13:00–19:00', shortZh: '1/9 (六)' },
-    ], []);
-
-    const slotsForActiveDate = useMemo(() => {
-        const filtered = slots.filter((s) => s.date_str === selectedDateKey);
-        return filtered.length > 0 ? filtered : slots;
-    }, [slots, selectedDateKey]);
-
-    const selectedSlotObj = useMemo(
-        () => slots.find((s) => s.id === selectedSlotId) || null,
-        [slots, selectedSlotId]
-    );
 
     const isOfficial = activeBrand.id === 'vis-official';
 
