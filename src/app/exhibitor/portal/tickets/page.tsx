@@ -149,14 +149,14 @@ export default function ExhibitorPublicTicketsPage({ brand: parentBrand }: { bra
       title: lang === 'en' ? 'Template 1: Instagram Stories / Post (Concise)' : '模板一：Instagram 限時動態 / 貼文（極簡精煉版）',
       subtitle: lang === 'en' ? 'Ideal for Link in Bio or Story link sticker' : '最適合放置於個人簡介連結 (Link in Bio) 或限動連結貼紙',
       text: lang === 'en'
-        ? `【VIS 2027 × ${brandNameEn || brandNameZh}】\n\nWe are pleased to invite you to 2027  VIS Contemporary Culture !\nClaim your complimentary admission pass via our exclusive brand link:\n${dedicatedTicketLink}\n\n✦ Dates: Jan 7 (Thu) – Jan 9 (Sat), 2027\n✦ Venue: Taipei Zhongshan Hall (Guangfu Hall)\n* Please follow ${igFollowTextEn} on Instagram for onsite entry verification.\n* Note: General admission pass (distinct from VIP cards); entry order and wait times follow onsite crowd capacity control.`
-        : `【VIS 2027 × ${brandNameZh} 專屬觀展邀請】\n\n誠摯邀請您蒞臨 2027  VIS Contemporary Culture ！\n點擊下方專屬連結即可免費預約領取數位觀展門票：\n${dedicatedTicketLink}\n\n✦ 展期：2027. 01. 07 (四) – 01. 09 (六)\n✦ 地點：台北中山堂 光復廳（台北市中正區延平南路 98 號）\n* 入場時請出示此憑證與已追蹤 ${igFollowTextZh} 畫面。\n* 提醒：本券為公眾預約門票（非數位貴賓卡），入場順序與等候時間依現場人流管制為準。現場見！`,
+        ? `【VIS 2027 × ${brandNameEn || brandNameZh}】\n\nWe are pleased to invite you to 2027 VIS Contemporary Culture!\nClaim your complimentary admission pass via our exclusive brand link:\n${dedicatedTicketLink}\n\n✦ Public Hours:\n  January 7, 12:00–18:00\n  January 8, 12:00–18:00\n  January 9, 13:00–19:00\n✦ Venue: Taipei Zhongshan Hall (Guangfu Hall)\n* Please follow ${igFollowTextEn} on Instagram for onsite entry verification.\n* Note: General admission pass (distinct from VIP cards); hourly slot reservation applies and entry order follows onsite crowd capacity control.`
+        : `【VIS 2027 × ${brandNameZh} 專屬觀展邀請】\n\n誠摯邀請您蒞臨 2027 VIS Contemporary Culture！\n點擊下方專屬連結即可免費預約領取數位觀展門票：\n${dedicatedTicketLink}\n\n✦ 公眾開放：\n  2027 年 1 月 7 日 12:00–18:00\n  2027 年 1 月 8 日 12:00–18:00\n  2027 年 1 月 9 日 13:00–19:00\n✦ 地點：台北中山堂 光復廳（台北市中正區延平南路 98 號）\n* 入場時請出示此憑證與已追蹤 ${igFollowTextZh} 畫面。\n* 提醒：本券為公眾預約門票（每小時為一場次，非數位貴賓卡），入場順序與等候時間依現場人流管制為準。現場見！`,
     },
     {
       id: 'global_en',
       title: lang === 'en' ? 'Template 2: Global English Edition' : '模板二：國際社群英文發布版 (Global Audience)',
       subtitle: lang === 'en' ? 'Designed for overseas collectors, foreign guests, and English posts' : '適合跨國藏家、海外品牌粉絲與國際社群分享',
-      text: `[Exclusive Visitor Invitation] Join ${brandNameEn || brandNameZh} at 2027  VIS Contemporary Culture in Taipei!\n\nWe are thrilled to present our curation at the historic Guangfu Hall, Taipei Zhongshan Hall from Jan 7–9, 2027.\n\nUnlock your complimentary Digital Entry Pass via our dedicated brand link:\n${dedicatedTicketLink}\n\n• Exhibition: 2027  VIS Contemporary Culture\n• Venue: Guangfu Hall, Taipei Zhongshan Hall\n• Dates: January 7–9, 2027\n* Onsite entry requirement: Please show your pass and follow screen for ${igFollowTextEn}.\n* Note: General admission ticket (distinct from VIP passes); entry order and wait time follow onsite capacity control.`,
+      text: `[Exclusive Visitor Invitation] Join ${brandNameEn || brandNameZh} at 2027 VIS Contemporary Culture in Taipei!\n\nWe are thrilled to present our curation at the historic Guangfu Hall, Taipei Zhongshan Hall from Jan 7–9, 2027.\n\nUnlock your complimentary Digital Entry Pass via our dedicated brand link:\n${dedicatedTicketLink}\n\n• Exhibition: 2027 VIS Contemporary Culture\n• Venue: Guangfu Hall, Taipei Zhongshan Hall\n• Public Hours:\n  January 7, 12:00–18:00\n  January 8, 12:00–18:00\n  January 9, 13:00–19:00\n* Onsite entry requirement: Please show your pass and follow screen for ${igFollowTextEn}.\n* Note: General admission ticket (hourly time-slot reservation, distinct from VIP passes); entry order and wait time follow onsite capacity control.`,
     }
   ];
 
@@ -272,7 +272,7 @@ export default function ExhibitorPublicTicketsPage({ brand: parentBrand }: { bra
               </li>
               <li className="flex items-start gap-2">
                 <span className="text-emerald-400 font-bold">✓</span>
-                <span><strong>{t('進場機制', 'Access Privilege')}:</strong> <span className="text-neutral-200">{t('時段預約制（1/7–1/9 指定場次）。若現場達場館容留上限需依序排隊等候進場（一進一出動線管制），無 VIP 免排隊特權。', 'Time-slot reservation for Jan 7-9. Capacity control applies with queue. No fast-track VIP privilege.')}</span></span>
+                <span><strong>{t('進場機制', 'Access Privilege')}:</strong> <span className="text-neutral-200">{t('每小時一場次預約制（1/7 12:00–18:00、1/8 12:00–18:00、1/9 13:00–19:00）。若現場達場館容留上限需依序排隊等候進場（一進一出動線管制），無 VIP 免排隊特權。', 'Hourly time-slot reservation (Jan 7–8 12:00–18:00, Jan 9 13:00–19:00). Capacity control applies with queue. No fast-track VIP privilege.')}</span></span>
               </li>
               <li className="flex items-start gap-2">
                 <span className="text-emerald-400 font-bold">✓</span>

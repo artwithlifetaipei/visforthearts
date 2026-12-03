@@ -61,6 +61,7 @@ function TicketRegistrationContent() {
     // Form inputs
     const [name, setName] = useState('');
     const [email, setEmail] = useState('');
+    const [selectedDateKey, setSelectedDateKey] = useState('2027/1/7 (四)');
     const [selectedSlotId, setSelectedSlotId] = useState('');
 
     // Checkboxes
@@ -182,7 +183,14 @@ function TicketRegistrationContent() {
                     throw new Error(`ticket_slots: ${slotsErr.message}`);
                 }
 
-                if (slotsData) setSlots(slotsData);
+                if (slotsData) {
+                    const hourlySlots = slotsData.filter((s: SlotEntry) => s.id.startsWith('slot_2027'));
+                    const activeSlots = hourlySlots.length > 0 ? hourlySlots : slotsData;
+                    setSlots(activeSlots);
+                    if (activeSlots.length > 0) {
+                        setSelectedDateKey(activeSlots[0].date_str);
+                    }
+                }
 
                 // Resolve brand from URL query params
                 const brandParam = searchParams.get('brand') || searchParams.get('b') || searchParams.get('brandId') || searchParams.get('code');
@@ -350,6 +358,22 @@ function TicketRegistrationContent() {
             </div>
         );
     }
+
+    const PUBLIC_DAYS = useMemo(() => [
+        { dateStr: '2027/1/7 (四)', zhLabel: '2027 年 1 月 7 日', enLabel: 'January 7', hours: '12:00–18:00', shortZh: '1/7 (四)' },
+        { dateStr: '2027/1/8 (五)', zhLabel: '2027 年 1 月 8 日', enLabel: 'January 8', hours: '12:00–18:00', shortZh: '1/8 (五)' },
+        { dateStr: '2027/1/9 (六)', zhLabel: '2027 年 1 月 9 日', enLabel: 'January 9', hours: '13:00–19:00', shortZh: '1/9 (六)' },
+    ], []);
+
+    const slotsForActiveDate = useMemo(() => {
+        const filtered = slots.filter((s) => s.date_str === selectedDateKey);
+        return filtered.length > 0 ? filtered : slots;
+    }, [slots, selectedDateKey]);
+
+    const selectedSlotObj = useMemo(
+        () => slots.find((s) => s.id === selectedSlotId) || null,
+        [slots, selectedSlotId]
+    );
 
     const isOfficial = activeBrand.id === 'vis-official';
 
@@ -555,115 +579,156 @@ function TicketRegistrationContent() {
                                     </div>
                                 </div>
 
-                                {/* Slots choice */}
-                                <div>
-                                    <label className="block text-[10px] uppercase tracking-[0.2em] text-[#DFBA87] font-semibold mb-3">
-                                        Select Time Slot 觀展場次選擇
-                                    </label>
-                                    <div className="space-y-3">
-                                        {slots.map((s) => {
+                                {/* Slots choice (Date Tabs + 1-Hour Clickable Units) */}
+                                <div className="space-y-4">
+                                    <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+                                        <label className="block text-[10px] uppercase tracking-[0.2em] text-[#DFBA87] font-semibold">
+                                            Select Time Slot 觀展場次選擇（每小時為一單位）
+                                        </label>
+                                        <span className="text-[10px] text-neutral-400 font-light">
+                                            Hourly Entry Slots · 1-Hour Units
+                                        </span>
+                                    </div>
+
+                                    {/* Official Public Opening Hours Reference */}
+                                    <div className="border border-white/10 bg-black/35 px-4 py-3 text-[11px] leading-relaxed text-neutral-300 space-y-1">
+                                        <div className="text-[10px] uppercase tracking-[0.18em] text-[#DFBA87] font-semibold mb-1.5">
+                                            公眾開放時間 Public Hours
+                                        </div>
+                                        {PUBLIC_DAYS.map((day) => (
+                                            <div key={day.dateStr} className="flex flex-wrap items-center justify-between gap-x-3 text-[11px]">
+                                                <span className="text-neutral-200">{day.zhLabel} {day.hours}</span>
+                                                <span className="text-neutral-400 font-mono text-[10px]">{day.enLabel}, {day.hours}</span>
+                                            </div>
+                                        ))}
+                                    </div>
+
+                                    {/* Step 1: Date Tabs */}
+                                    <div className="grid grid-cols-3 gap-2">
+                                        {PUBLIC_DAYS.map((day) => {
+                                            const isActiveDay = selectedDateKey === day.dateStr;
+                                            const hasSelectedInDay = selectedSlotObj?.date_str === day.dateStr;
+                                            return (
+                                                <button
+                                                    key={day.dateStr}
+                                                    type="button"
+                                                    onClick={() => setSelectedDateKey(day.dateStr)}
+                                                    className={`px-2 py-3 border text-center transition-all cursor-pointer relative ${
+                                                        isActiveDay
+                                                            ? 'border-[#DFBA87] bg-[#DFBA87]/15 text-white shadow-[0_0_16px_rgba(223,186,135,0.14)]'
+                                                            : 'border-white/10 bg-black/40 text-neutral-400 hover:border-[#DFBA87]/40 hover:text-neutral-200'
+                                                    }`}
+                                                >
+                                                    <div className="text-xs sm:text-sm font-medium tracking-wide">{day.shortZh}</div>
+                                                    <div className="text-[10px] font-mono text-[#DFBA87]/90 mt-0.5">{day.hours}</div>
+                                                    <div className="text-[9px] text-neutral-400 mt-0.5 hidden sm:block">{day.enLabel}</div>
+                                                    {hasSelectedInDay && (
+                                                        <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-[#DFBA87]" />
+                                                    )}
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
+
+                                    {/* Step 2: 1-Hour Clickable Slot Grid */}
+                                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                                        {slotsForActiveDate.map((s) => {
                                             const isFull = s.booked_tickets >= s.max_tickets;
                                             const ratio = s.booked_tickets / s.max_tickets;
                                             const isWarning = ratio >= 0.9 && !isFull;
                                             const isSelected = selectedSlotId === s.id;
 
                                             return (
-                                                <div
+                                                <button
                                                     key={s.id}
-                                                    onClick={() => {
-                                                        if (!isFull) setSelectedSlotId(s.id);
-                                                    }}
-                                                    className={`border rounded-none p-4 transition-all cursor-pointer ${
+                                                    type="button"
+                                                    onClick={() => setSelectedSlotId(s.id)}
+                                                    className={`border rounded-none px-3 py-3.5 text-left transition-all cursor-pointer flex flex-col justify-between gap-2 ${
                                                         isFull
-                                                            ? 'border-white/5 bg-white/[0.02] text-neutral-500 cursor-not-allowed'
+                                                            ? isSelected
+                                                                ? 'border-red-400/60 bg-red-950/25 text-neutral-300'
+                                                                : 'border-white/5 bg-white/[0.02] text-neutral-500 hover:border-red-500/30'
                                                             : isSelected
-                                                            ? 'border-[#DFBA87] bg-[#DFBA87]/15 shadow-[0_0_20px_rgba(223,186,135,0.15)]'
-                                                            : 'border-white/10 bg-black/40 hover:border-[#DFBA87]/40 text-neutral-300'
+                                                            ? 'border-[#DFBA87] bg-[#DFBA87]/20 text-white shadow-[0_0_20px_rgba(223,186,135,0.18)]'
+                                                            : 'border-white/10 bg-black/45 hover:border-[#DFBA87]/50 text-neutral-200'
                                                     }`}
                                                 >
-                                                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-                                                        <label className="flex items-center gap-3 cursor-pointer flex-1">
-                                                            <input
-                                                                type="radio"
-                                                                name="slot"
-                                                                value={s.id}
-                                                                disabled={isFull}
-                                                                checked={isSelected}
-                                                                onChange={() => setSelectedSlotId(s.id)}
-                                                                className="accent-[#DFBA87] w-4 h-4 cursor-pointer disabled:cursor-not-allowed"
-                                                            />
-                                                            <div className="text-sm">
-                                                                <span className="font-medium mr-2 text-white">{s.date_str}</span>
-                                                                <span className="font-light text-neutral-200">{s.name_zh}</span>
-                                                                <span className="block text-[11px] text-[#DFBA87]/80 mt-0.5">{s.time_range}</span>
-                                                            </div>
-                                                        </label>
-
-                                                        {/* Badge & Action */}
-                                                        <div>
-                                                            {isFull ? (
-                                                                <div className="flex flex-col items-end gap-1.5">
-                                                                    <span className="text-[10px] bg-red-950/40 text-red-300 px-2 py-0.5 rounded-none border border-red-500/30">
-                                                                        已額滿
-                                                                    </span>
-                                                                    <button
-                                                                        type="button"
-                                                                        onClick={() => setSelectedSlotId(s.id)}
-                                                                        className="text-[11px] text-[#DFBA87] hover:underline cursor-pointer"
-                                                                    >
-                                                                        展開候補登記
-                                                                    </button>
-                                                                </div>
-                                                            ) : isWarning ? (
-                                                                <span className="text-[10px] bg-amber-950/40 text-amber-300 px-2 py-0.5 rounded-none border border-amber-500/30">
-                                                                    名額即將額滿
-                                                                </span>
-                                                            ) : (
-                                                                <span className="text-[10px] text-emerald-400">
-                                                                    尚有觀展名額
-                                                                </span>
-                                                            )}
-                                                        </div>
+                                                    <div className="flex items-center justify-between gap-1.5">
+                                                        <span className="font-mono text-sm sm:text-[15px] font-medium tracking-wider text-white">
+                                                            {s.time_range}
+                                                        </span>
+                                                        <span
+                                                            className={`w-3.5 h-3.5 rounded-full border flex items-center justify-center shrink-0 ${
+                                                                isSelected
+                                                                    ? 'border-[#DFBA87] bg-[#DFBA87]'
+                                                                    : 'border-white/25'
+                                                            }`}
+                                                        >
+                                                            {isSelected && <span className="w-1.5 h-1.5 rounded-full bg-[#121110]" />}
+                                                        </span>
                                                     </div>
 
-                                                    {/* Inline Waitlist drawer */}
-                                                    {isFull && isSelected && (
-                                                        <motion.div
-                                                            initial={{ opacity: 0, height: 0 }}
-                                                            animate={{ opacity: 1, height: 'auto' }}
-                                                            className="mt-4 pt-4 border-t border-white/10 space-y-3"
-                                                        >
-                                                            <p className="text-[11px] text-neutral-400">
-                                                                該時段目前已滿額。您可以留下您的 Email，一有名額釋出我們會立刻系統通知您候補。
-                                                            </p>
-                                                            <div className="flex gap-2">
-                                                                <input
-                                                                    type="email"
-                                                                    value={waitlistEmail}
-                                                                    onChange={(e) => setWaitlistEmail(e.target.value)}
-                                                                    placeholder="請輸入候補通知 Email"
-                                                                    className="flex-1 bg-black/60 border border-white/20 px-3 py-2 rounded-none text-xs text-white placeholder-neutral-500 focus:outline-none focus:border-[#DFBA87]"
-                                                                />
-                                                                <button
-                                                                    type="button"
-                                                                    disabled={isSubmittingWaitlist}
-                                                                    onClick={() => handleJoinWaitlist(s.id)}
-                                                                    className="bg-[#DFBA87] text-[#121110] text-xs font-medium tracking-wider px-4 py-2 rounded-none hover:bg-[#E8CA9D] transition-colors disabled:opacity-50 cursor-pointer"
-                                                                >
-                                                                    {isSubmittingWaitlist ? '登記中' : '加入候補'}
-                                                                </button>
-                                                            </div>
-                                                            {waitlistFeedback && (
-                                                                <p className="text-[11px] text-[#DFBA87] font-light">
-                                                                    {waitlistFeedback}
-                                                                </p>
-                                                            )}
-                                                        </motion.div>
-                                                    )}
-                                                </div>
+                                                    <div className="flex items-center justify-between">
+                                                        {isFull ? (
+                                                            <span className="text-[10px] text-red-300">已額滿・可候補</span>
+                                                        ) : isWarning ? (
+                                                            <span className="text-[10px] text-amber-300">即將額滿</span>
+                                                        ) : (
+                                                            <span className="text-[10px] text-emerald-400">尚有名額</span>
+                                                        )}
+                                                    </div>
+                                                </button>
                                             );
                                         })}
                                     </div>
+
+                                    {/* Selected Slot Summary Pill */}
+                                    {selectedSlotObj && selectedSlotObj.booked_tickets < selectedSlotObj.max_tickets && (
+                                        <div className="border border-[#DFBA87]/35 bg-[#DFBA87]/10 px-4 py-2.5 text-xs text-neutral-200 flex items-center justify-between gap-2">
+                                            <span>
+                                                <span className="text-[#DFBA87] mr-1.5">✓</span>
+                                                已選擇場次：<strong className="text-white font-medium">{selectedSlotObj.date_str} {selectedSlotObj.time_range}</strong>
+                                            </span>
+                                            <span className="text-[10px] font-mono text-[#DFBA87]/90 hidden sm:inline">
+                                                {selectedSlotObj.name_en}
+                                            </span>
+                                        </div>
+                                    )}
+
+                                    {/* Inline Waitlist drawer when a full slot is selected */}
+                                    {selectedSlotObj && selectedSlotObj.booked_tickets >= selectedSlotObj.max_tickets && (
+                                        <motion.div
+                                            initial={{ opacity: 0, height: 0 }}
+                                            animate={{ opacity: 1, height: 'auto' }}
+                                            className="p-4 border border-red-500/30 bg-red-950/20 space-y-3"
+                                        >
+                                            <p className="text-[11px] text-neutral-300">
+                                                <strong className="text-white">{selectedSlotObj.date_str} {selectedSlotObj.time_range}</strong> 目前已滿額。您可以留下 Email，名額釋出時系統將優先通知您候補。
+                                            </p>
+                                            <div className="flex gap-2">
+                                                <input
+                                                    type="email"
+                                                    value={waitlistEmail}
+                                                    onChange={(e) => setWaitlistEmail(e.target.value)}
+                                                    placeholder="請輸入候補通知 Email"
+                                                    className="flex-1 bg-black/60 border border-white/20 px-3 py-2 rounded-none text-xs text-white placeholder-neutral-500 focus:outline-none focus:border-[#DFBA87]"
+                                                />
+                                                <button
+                                                    type="button"
+                                                    disabled={isSubmittingWaitlist}
+                                                    onClick={() => handleJoinWaitlist(selectedSlotObj.id)}
+                                                    className="bg-[#DFBA87] text-[#121110] text-xs font-medium tracking-wider px-4 py-2 rounded-none hover:bg-[#E8CA9D] transition-colors disabled:opacity-50 cursor-pointer"
+                                                >
+                                                    {isSubmittingWaitlist ? '登記中' : '加入候補'}
+                                                </button>
+                                            </div>
+                                            {waitlistFeedback && (
+                                                <p className="text-[11px] text-[#DFBA87] font-light">
+                                                    {waitlistFeedback}
+                                                </p>
+                                            )}
+                                        </motion.div>
+                                    )}
                                 </div>
 
                                 {/* Checkbox clauses */}

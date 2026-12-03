@@ -41,6 +41,9 @@ const transporter = (gmailUser && gmailAppPassword) ? nodemailer.createTransport
 // Premium HTML wrapper for the digital entry ticket
 function getTicketEmailHtml(name: string, ticketId: string, slotNameZh: string, slotNameEn: string, dateStr: string, timeRange: string, brandName: string): string {
     const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${ticketId}`;
+    const slotDisplay = (slotNameZh.includes('–') || slotNameZh.includes('-'))
+        ? `${dateStr} ${slotNameZh}`
+        : `${dateStr} ${slotNameZh} (${timeRange})`;
 
     return `
     <!DOCTYPE html>
@@ -173,7 +176,7 @@ function getTicketEmailHtml(name: string, ticketId: string, slotNameZh: string, 
                     </div>
                     <div class="ticket-field">
                         <div class="field-label">Time Slot 預約時段</div>
-                        <div class="field-value">${dateStr} ${slotNameZh} (${timeRange})</div>
+                        <div class="field-value">${slotDisplay}</div>
                     </div>
                     <div class="ticket-field" style="margin-bottom: 0;">
                         <div class="field-label">Ticket ID 門票序號</div>
