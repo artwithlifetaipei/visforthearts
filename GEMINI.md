@@ -72,4 +72,15 @@
 
 - **唯一官方寄件人**：以後任何 VIS 官方對外寄出的信件（含系統通知、錄取通知、開通信、提醒信、行銷推播與手動腳本發信），**寄件人（From）一律只能是 `artwithlifetaipei@gmail.com`**。
 - **嚴禁包含私人信箱**：**絕對禁止**在對外寄件人、副本（CC）、回覆信箱（Reply-To）或信件聯絡窗口中包含 `ameliecykuo@gmail.com`（僅保留於後台管理員登入權限名單中，不對外揭露）。
+- **群發自動留存正式信件備份**：以後每次正式群發信件給品牌／貴賓時，除了「發信完成報告」外，一律同時寄一份**正式版信件內文（若有中／英文版則兩版皆寄）**至 `artwithlifetaipei@gmail.com` 留存。
+- **信件內文禁止事項**：官方對外信件一律**不可提及「官方導覽專刊 / official guidebook / catalog」**（本屆無此項目）。
+- **已核對鎖定之「海外／英文發信名單」（共 5 組）**：
+  - **海外畫廊（稱呼為 Gallery，寄全英文版）**：
+    1. `artkake`（`itsuki.natsume@artkake.co.jp`）
+    2. `Gallery Ether`（`jeremy.strength@galleryether.com`）
+  - **海外／英文溝通品牌（稱呼為 Brand，寄全英文版）**：
+    3. `ANOTHER COLA / TUNAGU株式会社`（`oyama@tunagu-inc.jp`）
+    4. `nacho Co.`（`kenhamashita@gmail.com`）
+    5. `JEWELRY STUDIO KOH`（`jewelrystudio.koh@gmail.com` — 旅台品牌，統一固定寄全英文版）
+  - **特別備註**：`KUO JEWELLERY`（`anfenkuo@gmail.com`）固定寄**中文版**；其餘台灣參展品牌一律寄**中文版**。
 
