@@ -45,8 +45,8 @@ function VIPApplyForm() {
             namePlaceholder: "例如：王大明 Allen Wang",
             emailLabel: "電子信箱 (Email Address)",
             emailPlaceholder: "attendant@example.com",
-            codeLabel: "受邀代碼 / 推薦參展品牌或單位（選填）",
-            codePlaceholder: "例如：受邀代碼、參展藝廊名稱或推薦人",
+            codeLabel: "企業 / 品牌名稱（選填）",
+            codePlaceholder: "例如：所屬企業、設計事務所或品牌名稱",
             submitBtn: "提交貴賓通行申請",
             submittingBtn: "提交中...",
             backBtn: "← 返回貴賓登入",
@@ -73,8 +73,8 @@ function VIPApplyForm() {
             namePlaceholder: "e.g., 王大明 Allen Wang",
             emailLabel: "Email Address",
             emailPlaceholder: "attendant@example.com",
-            codeLabel: "Invite Code / Referral Gallery or Org (Optional)",
-            codePlaceholder: "e.g., Invitation code, participating gallery or referral",
+            codeLabel: "Company / Brand Name (Optional)",
+            codePlaceholder: "e.g., Company, design studio, or brand name",
             submitBtn: "Submit VIP Request",
             submittingBtn: "Submitting...",
             backBtn: "← Back to VIP Login",
@@ -149,8 +149,8 @@ function VIPApplyForm() {
                 return;
             }
 
-            // 2. Insert as pending self-registration with referral/invite code recorded in role
-            const roleValue = formattedCode ? `推薦/代碼: ${formattedCode}` : '自主登記貴賓';
+            // 2. Insert as pending self-registration with company/brand name recorded in role
+            const roleValue = formattedCode ? `企業/品牌: ${formattedCode}` : '自主登記貴賓';
 
             const insertPromise = supabase
                 .from('vip_allowlist')
